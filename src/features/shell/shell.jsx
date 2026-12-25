@@ -1,4 +1,5 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { QuickAddSheet } from './quick-add.jsx';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { fa } from '../../shared/date/jalali.js';
@@ -14,7 +15,7 @@ const menu = [
   ['notes', 'یادداشت‌ها', 'note-text'],
   ['trash', 'سطل زباله', 'trash'],
 ];
-const mobile = [menu[0], menu[1], ['add', 'تسک جدید', 'add'], menu[2], ['settings', 'تنظیمات', 'setting-2']];
+const mobile = [menu[0], menu[1], ['add', 'افزودن', 'add'], ['search', 'جستجو', 'search-normal'], ['settings', 'تنظیمات', 'setting-2']];
 const ic = (name) => ({ __html: icon(name) });
 const mobileClass =
   'mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent';
@@ -56,6 +57,10 @@ export function createShellController(storage) {
 function Shell({ controller: c }) {
   const s = useSyncExternalStore(c.subscribe, c.getSnapshot, c.getSnapshot),
     a = c.actions;
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const quickAddRef = useRef(null);
+  const closeQuickAdd = useCallback(() => setQuickAddOpen(false), []);
+  const selectQuickAdd = (kind) => { closeQuickAdd(); a.quickAdd?.(kind); };
   useEffect(() => {
     document.body.classList.toggle('sidebar-collapsed', s.collapsed);
   }, [s.collapsed]);
@@ -192,8 +197,11 @@ function Shell({ controller: c }) {
               key={id}
               type="button"
               id={id === 'add' ? 'mobileQuickAdd' : undefined}
+              ref={id === 'add' ? quickAddRef : undefined}
               data-mobile-view={id === 'add' ? undefined : id}
-              onClick={() => (id === 'add' ? a.openTask?.() : a.switchView?.(id))}
+              onClick={() => id === 'add' ? setQuickAddOpen(true) : id === 'search' ? a.openSearch?.() : a.switchView?.(id)}
+              aria-haspopup={id === 'add' ? 'dialog' : undefined}
+              aria-expanded={id === 'add' ? quickAddOpen : undefined}
               aria-label={label}
               title={label}
               aria-current={s.view === id ? 'page' : undefined}
@@ -202,6 +210,7 @@ function Shell({ controller: c }) {
             />
           ))}
         </nav>
+        {quickAddOpen && <QuickAddSheet onClose={closeQuickAdd} onSelect={selectQuickAdd} triggerRef={quickAddRef} />}
       </div>
     </>
   );
