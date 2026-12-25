@@ -11,11 +11,13 @@ import { mountTrashPage } from '../trash/page.jsx';
 import { goalBounds, goalIsComplete } from '../goals/model.js';
 import { createGoalDraft, mountGoalsPage } from '../goals/page.jsx';
 import { activateRecurringTasks } from '../recurrence/activate.js';
+import { captureSeriesTemplate, recurrenceFor } from '../recurrence/rules.js';
 import { createRoutinesController } from '../routines/controller.js';
 import { mountRoutinesPage } from '../routines/page.jsx';
 import { mountCalendarPage } from '../calendar/page.jsx';
 import { createTaskFilters, mountTasksPage } from '../tasks/page.jsx';
 import {createTaskActions} from '../tasks/actions.js';
+import { archiveOldCompletedTasks } from '../tasks/archive.js';
 import {createSearchController, mountSearchModal} from '../search/page.jsx';
 import {createProfile,mountProfileModal} from '../profile/page.jsx';
 import {createGoalStepController,mountGoalStepModal} from '../goals/step-modal.jsx';
@@ -56,7 +58,7 @@ export function initializeTodoly({ pages, shell }) {
   const trashPage = mountTrashPage(getElement('trash-react-root'), appStore, { onRestore: id => restoreTrash(id), onPurge: id => purgeTrash(id), onEmpty: () => emptyTrash() });
   const routinesController = createRoutinesController({getState:()=>state,commit:fn=>v7commit(fn),confirm:requestConfirmation,toast:(...args)=>showToast(...args),feedback:(...args)=>playFeedback(...args),renderDashboard:()=>renderDashboard(),renderAllTaskLists:()=>renderAllTaskLists(),showAllTasks:()=>showAllTasks()});
   mountRoutinesPage(getElement('routines-react-root'), appStore, routinesController);
-  mountCalendarPage(getElement('calendar-react-root'), appStore, {onOpen:id=>openTaskModal(id),onDrop:(id,iso)=>{if(!iso){showToast('تسک روی هیچ روزی رها نشد');return;}const task=state.tasks.find(t=>t.id===id);if(!task)return;if(!v7commit(()=>{task.dueDate=iso;}))return;renderDashboard();renderAllTaskLists();playFeedback('save');showToast(`تاریخ «${task.title}» به ${formatPersianDate(iso)} تغییر کرد`);}});
+  mountCalendarPage(getElement('calendar-react-root'), appStore, {onOpen:id=>openTaskModal(id),onDrop:(id,iso)=>{if(!iso){showToast('تسک روی هیچ روزی رها نشد');return;}const task=state.tasks.find(t=>t.id===id);if(!task)return;if(!v7commit(()=>{if(recurrenceFor(task)==='monthly')captureSeriesTemplate(task);task.dueDate=iso;}))return;renderDashboard();renderAllTaskLists();playFeedback('save');showToast(`تاریخ «${task.title}» به ${formatPersianDate(iso)} تغییر کرد`);}});
   const renderCalendar = () => {};
   const pomodoro = createPomodoroController({storage:localStorage,commit:fn=>v7commit(()=>fn(state)),feedback:playFeedback,unlock:unlockSound,toast:showToast});
   mountPomodoroPage(getElement('pomodoro-react-root'),appStore,pomodoro,{toast:showToast,showTasks:()=>switchView('tasks')});
@@ -112,19 +114,7 @@ export function initializeTodoly({ pages, shell }) {
 
   // ---------- Archive & Activity ----------
   function archiveOldCompleted() {
-    const cutoff = Date.now() - 30 * 86400000;
-    let moved = false;
-    const keep = [];
-    state.tasks.forEach(t => {
-      if (t.completed && t.completedAt && Math.max(t.completedAt,t.restoredAt||0) < cutoff) {
-        state.archivedTasks.push(t);
-        moved = true;
-      } else keep.push(t);
-    });
-    if (moved) {
-      state.tasks = keep;
-      persist(true);
-    }
+    if (archiveOldCompletedTasks(state)) persist(true);
   }
 
   function toggleStreakPause() {
