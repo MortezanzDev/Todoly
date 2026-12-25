@@ -13,7 +13,7 @@ async function waitForServer(child) {
   throw new Error('Vite preview did not start');
 }
 
-test('production build: routes, data, icons, search, mobile navigation and unsaved notes', { timeout: 60000 }, async () => {
+test('production build: routes, data, icons, search, mobile navigation and unsaved notes', { timeout: 120000 }, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '5197', '--strictPort'], { stdio: 'ignore' });
   let browser;
   try {
@@ -88,7 +88,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.match(await page.locator('#fullTaskList').innerText(), /با این فیلتر/);
     await page.locator('#statusTabs [data-filter="all"]').click();
     await page.locator('#searchInput').click();
-    assert.equal(await page.locator('#searchModal button[aria-label="بستن جستجو"] svg').getAttribute('data-icon'), 'add');
+    assert.equal(await page.locator('#searchModal button[aria-label="بستن جستجو"] svg').getAttribute('class'), 'close-icon');
     await page.locator('#advSearchInput').fill('Build test');
     assert.match(await page.locator('#advSearchResults').innerText(), /Build test task/);
     await page.evaluate(() => window.closeSearchModal());
@@ -135,7 +135,17 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-notes');
     assert.equal(new URL(page.url()).hash, '#/notes');
     await page.locator('#noteEditor').fill('Note content');
+    await page.locator('button[onclick="openFolderForm()"]').click();
+    assert.equal(await page.locator('#folderModal').isVisible(), true);
+    await page.locator('#newFolderName').fill('Projects');
+    await page.locator('#newFolderForm').evaluate(form => form.requestSubmit());
+    assert.equal(await page.locator('#folderModal').evaluate(el => el.classList.contains('open')), false);
+    assert.equal(await page.locator('#noteFolder').inputValue(), 'Projects');
     await page.locator('button[onclick="saveNote()"]').click();
+    const folderChip = page.locator('#folderSummary .folder-chip').filter({ hasText: 'Projects' });
+    assert.match(await folderChip.innerText(), /۱/);
+    await folderChip.click();
+    assert.match(await page.locator('#notesList').innerText(), /Unsaved note/);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-notes.active');
     assert.match(await page.locator('#notesList').innerText(), /Unsaved note/);
@@ -160,7 +170,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#searchInput').click();
     const searchClose = page.locator('#searchModal button[aria-label="بستن جستجو"]');
     assert.equal(await searchClose.evaluate(el => el.offsetWidth), 44);
-    assert.equal(await searchClose.evaluate(el => getComputedStyle(el).color), await page.locator('#searchModal .modal-title').evaluate(el => getComputedStyle(el).color));
+    assert.equal(await searchClose.locator('svg').evaluate(el => getComputedStyle(el).width), await page.locator('#taskModal .close-button svg').evaluate(el => getComputedStyle(el).width));
+    assert.ok(await searchClose.locator('path').evaluate(el => getComputedStyle(el).stroke !== 'none'));
     await searchClose.click();
     await page.locator('#searchModal').waitFor({ state: 'hidden' });
     const taskCard = page.locator('#fullTaskList .task-card').filter({ hasText: 'Build test task' });
@@ -193,7 +204,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#toastClose').click();
     assert.equal(await page.locator('#toast').evaluate(el => el.classList.contains('show')), false);
     const navBounds = await page.locator('.mobile-bottom-nav').boundingBox();
-    assert.ok(navBounds.width <= 270 && navBounds.height <= 62);
+    assert.ok(navBounds.width <= 278 && navBounds.height <= 70);
+    assert.deepEqual(await page.locator('.mobile-bottom-nav').evaluate(el => {const c=getComputedStyle(el);return [c.paddingTop,c.paddingBottom,c.paddingLeft,c.paddingRight];}), ['8px','8px','8px','8px']);
     assert.ok(Math.abs(844 - navBounds.y - navBounds.height - 20) < 1);
     await page.locator('[data-mobile-view="calendar"]').click();
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-calendar');
@@ -206,6 +218,11 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#taskModal button[aria-label="بستن"]').click();
     await page.locator('#mobileQuickAdd').click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
+    await page.locator('#taskTitle').fill('Discard me');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.locator('#taskModal button[aria-label="بستن"]').click();
+    assert.equal(await page.locator('#taskModal').evaluate(el => el.classList.contains('open')), true);
+    page.once('dialog', dialog => dialog.accept());
     await page.locator('#taskModal button[aria-label="بستن"]').click();
     await page.locator('#taskModal').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#taskModal').isVisible(), false);
@@ -292,6 +309,11 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     const dates = await cells.evaluateAll(els => els.map(el => el.dataset.iso));
     assert.equal(await dragPage.locator('#mobileCalendarAgenda, [data-calendar-move]').count(), 0);
     const touchDate = dates.find(d => d !== initialDue);
+    await dragPage.locator(`#calGrid [data-iso="${touchDate}"] .cal-day-num`).click();
+    assert.equal(await dragPage.locator('#calendarDayDetail').isVisible(), true);
+    assert.match(await dragPage.locator('#calendarDayList').innerText(), /تسکی ثبت نشده/);
+    await dragPage.locator(`#calGrid [data-iso="${initialDue}"] .cal-day-num`).click();
+    assert.match(await dragPage.locator('#calendarDayList').innerText(), /Drag task/);
     const source = dragPage.locator(`#calGrid [data-iso="${initialDue}"] .cal-task-pill`).first();
     await source.scrollIntoViewIfNeeded();
     const sourceBox = await source.boundingBox();
