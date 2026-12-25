@@ -1,7 +1,7 @@
 import { todayISO } from '../../shared/date/jalali.js';
 import { escapeHtml } from '../../shared/dom/escape-html.js';
 
-export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons }) {
+export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons, requestConfirmation }) {
   // ---------- Routines ----------
   let draftRoutineItems = [];
   function addRoutineItem() {
@@ -75,10 +75,14 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     showAllTasks();
   }
   function deleteRoutine(id) {
-    getState().routines = getState().routines.filter(x => x.id !== id);
-    persist(true);
-    renderRoutines();
-    showToast('روتین حذف شد');
+    if (!getState().routines.some(routine => routine.id === id)) return;
+    requestConfirmation('این روتین برای همیشه حذف می‌شود. ادامه می‌دهی؟', () => {
+      const previous = getState().routines;
+      getState().routines = previous.filter(routine => routine.id !== id);
+      if (!persist(true)) { getState().routines = previous; return; }
+      renderRoutines();
+      showToast('روتین حذف شد');
+    }, { kind: 'danger', acceptLabel: 'حذف روتین' });
   }
 
   function routineDraftDirty() { return !!(getElement('routineName').value.trim() || getElement('routineItemTitle').value.trim() || draftRoutineItems.length); }
