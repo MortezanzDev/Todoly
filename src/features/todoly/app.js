@@ -6,7 +6,7 @@ import { escapeHtml } from '../../shared/dom/escape-html.js';
 import { icon } from '../../shared/icons/index.js';
 import { createAppearance } from '../appearance/index.js';
 import { fa, todayISO, offsetISO, toJalali, toGregorian, J_MONTHS, isoToJalali, jalaliToISO, formatPersianDate, formatPersianFullDate, jalaliMonthLength } from '../../shared/date/jalali.js';
-import { getNextDateAfterTask, getRecurrenceLabel } from '../recurrence/rules.js';
+import { firstScheduledDate, getNextDateAfterTask, getRecurrenceLabel } from '../recurrence/rules.js';
 
 export function initializeTodoly({ pages }) {
   const getElement = pages.getElement;
@@ -151,13 +151,8 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
 
     seriesMap.forEach((list, key) => {
       const active = list.find(t => !t.completed);
-      if (active) {
-        if (!active.dueDate || active.dueDate < today) {
-          active.dueDate = today;
-          changed = true;
-        }
-        return;
-      }
+      // An unfinished instance remains overdue; never overwrite a manual reschedule.
+      if (active) return;
       const latestCompleted = list.filter(t => t.completed).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0];
       if (!latestCompleted) return;
       const compDate = latestCompleted.completedDate || (latestCompleted.completedAt ? new Date(latestCompleted.completedAt).toISOString().split('T')[0] : today);
@@ -175,7 +170,7 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
         desc: latestCompleted.desc || '',
         category: latestCompleted.category || 'کار',
         priority: latestCompleted.priority || 'med',
-        dueDate: today,
+        dueDate: nextScheduled,
         recurrence: latestCompleted.recurrence,
         recurrenceDays: latestCompleted.recurrenceDays || null,
         recurrenceInterval: latestCompleted.recurrenceInterval || null,
@@ -695,9 +690,9 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
         </div>
         <div class="task-actions">
           ${!task.completed && (!task.dueDate || task.dueDate <= todayISO()) ? `<button class="icon-act" title="انتقال به فردا" aria-label="انتقال به فردا" onclick="postponeTask('${task.id}')">${icon('calendar')}</button>` : ''}
-          <button class="icon-act star ${task.starred ? 'on' : ''}" title="ستاره‌دار" onclick="toggleStar('${task.id}')">${ICONS.star}</button>
-          <button class="icon-act" title="ویرایش" onclick="openTaskModal('${task.id}')">${ICONS.edit}</button>
-          <button class="icon-act del" title="حذف" onclick="deleteTask('${task.id}')">${ICONS.trash}</button>
+          <button class="icon-act star ${task.starred ? 'on' : ''}" title="ستاره‌دار" aria-label="ستاره‌دار" onclick="toggleStar('${task.id}')">${ICONS.star}</button>
+          <button class="icon-act" title="ویرایش" aria-label="ویرایش" onclick="openTaskModal('${task.id}')">${ICONS.edit}</button>
+          <button class="icon-act del" title="حذف" aria-label="حذف" onclick="deleteTask('${task.id}')">${ICONS.trash}</button>
         </div>`;
       box.appendChild(card);
     });
@@ -833,10 +828,12 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
     const fieldEl = getElement(pickerFieldId);
     const textEl = getElement(pickerTextId);
     if (fieldEl) fieldEl.value = iso;
+    if (pickerFieldId === 'taskDue') recurrenceAnchor = iso || todayISO();
     if (textEl) {
       if (pickerFieldId === 'taskRecEnd') textEl.textContent = iso ? formatPersianDate(iso) : 'بدون پایان';
       else textEl.textContent = formatPersianDate(iso || todayISO());
     }
+    if (pickerFieldId === 'taskDue') updateRecurrenceHint();
     closeJalaliPicker();
   }
   function clearPickerTarget() {
@@ -852,12 +849,53 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
   // ---------- Task Modal ----------
   let draftSubs = [];
   let draftCustomDays = new Set();
+  let recurrenceAnchor = '', initialRecurrence = 'none', initialRecurrenceDays = '';
+  let scheduleEdited = false;
 
   function onTaskRecurrenceChange() {
     const rec = getElement('taskRepeat').value;
     getElement('customDaysField').style.display = rec === 'customDays' ? 'block' : 'none';
     getElement('intervalField').style.display = rec === 'intervalDays' ? 'block' : 'none';
     getElement('recurrenceEndField').style.display = rec === 'none' ? 'none' : 'block';
+    refreshScheduleEdited();
+    updateRecurrenceHint();
+  }
+  function refreshScheduleEdited() {
+    const wasEdited = scheduleEdited;
+    scheduleEdited = getElement('taskRepeat').value !== initialRecurrence || [...draftCustomDays].sort().join(',') !== initialRecurrenceDays;
+    if (wasEdited && !scheduleEdited && getElement('taskId').value) {
+      getElement('taskDue').value = recurrenceAnchor;
+      getElement('jalaliTriggerText').textContent = formatPersianDate(recurrenceAnchor);
+    }
+  }
+  function updateRecurrenceHint() {
+    const hint = getElement('recurrenceHint'), align = getElement('alignRecurrenceDate');
+    const rec = getElement('taskRepeat').value, due = getElement('taskDue');
+    if (!hint || !align) return;
+    const automatic = !getElement('taskId').value || scheduleEdited;
+    const anchor = recurrenceAnchor || due.value || todayISO();
+    align.hidden = true;
+    if (!['customDays','weekdays'].includes(rec)) {
+      hint.hidden = true;
+      if (automatic) { due.value = anchor; getElement('jalaliTriggerText').textContent = formatPersianDate(anchor); }
+      return;
+    }
+    hint.hidden = false;
+    if (rec === 'customDays' && !draftCustomDays.size) {
+      hint.textContent = 'حداقل یک روز را انتخاب کنید.';
+      if (automatic) { due.value = anchor; getElement('jalaliTriggerText').textContent = formatPersianDate(anchor); }
+      return;
+    }
+    const first = firstScheduledDate(anchor, { recurrence: rec, recurrenceDays: [...draftCustomDays] });
+    if (automatic) { due.value = first; getElement('jalaliTriggerText').textContent = formatPersianDate(first); }
+    hint.textContent = `اولین موعد مطابق برنامه: ${formatPersianFullDate(first)}`;
+    align.hidden = automatic || due.value === first;
+  }
+  function alignTaskDueToRecurrence() {
+    const first = firstScheduledDate(recurrenceAnchor || todayISO(), { recurrence: getElement('taskRepeat').value, recurrenceDays: [...draftCustomDays] });
+    getElement('taskDue').value = first;
+    getElement('jalaliTriggerText').textContent = formatPersianDate(first);
+    getElement('alignRecurrenceDate').hidden = true;
   }
   function syncDayChipsUI() {
     document.querySelectorAll('#customDayChips .day-chip').forEach(btn => {
@@ -903,6 +941,8 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
       getElement('taskRecEnd').value = '';
       getElement('recEndTriggerText').textContent = 'بدون پایان';
     }
+    recurrenceAnchor = dueEl.value || todayISO();
+    initialRecurrence = repEl.value; initialRecurrenceDays = [...draftCustomDays].sort().join(','); scheduleEdited = false;
     syncDayChipsUI();
     onTaskRecurrenceChange();
     renderDraftSubs();
@@ -939,12 +979,15 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
     const category = getElement('taskCat').value;
     const recurrence = getElement('taskRepeat').value;
     const priority = getElement('taskPrio').value;
-    const dueDate = getElement('taskDue').value || todayISO();
+    let dueDate = getElement('taskDue').value || todayISO();
     const recurrenceDays = recurrence === 'customDays' ? Array.from(draftCustomDays).sort((a,b)=>a-b) : null;
     const recurrenceInterval = recurrence === 'intervalDays' ? Math.max(2, parseInt(getElement('taskInterval').value, 10) || 2) : null;
     const recEndRaw = getElement('taskRecEnd').value;
     const recurrenceEnd = recurrence !== 'none' && recEndRaw ? recEndRaw : null;
     if (!title) return;
+    if (recurrence === 'customDays' && !recurrenceDays.length) { showToast('حداقل یک روز تکرار انتخاب کنید'); return; }
+    if (!id || scheduleEdited) dueDate = firstScheduledDate(dueDate, { recurrence, recurrenceDays });
+    if (recurrenceEnd && dueDate > recurrenceEnd) { showToast('پایان تکرار باید بعد از اولین موعد باشد'); return; }
 
     if (id) {
       const t = state.tasks.find(x => x.id === id);
@@ -1191,6 +1234,8 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
       if (draftCustomDays.has(idx)) draftCustomDays.delete(idx);
       else draftCustomDays.add(idx);
       btn.classList.toggle('active', draftCustomDays.has(idx));
+      refreshScheduleEdited();
+      updateRecurrenceHint();
     });
   });
 
@@ -1535,6 +1580,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   function removeDraftSub(index) { draftSubs.splice(index, 1); renderDraftSubs(); }
   Object.assign(window, {
     addDraftSub,
+    alignTaskDueToRecurrence,
     addGoal,
     addRoutineItem,
     calGoToday,

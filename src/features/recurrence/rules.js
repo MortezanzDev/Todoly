@@ -21,13 +21,26 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
       const n = Math.max(2, parseInt(task.recurrenceInterval || 2, 10) || 2);
       dt.setDate(dt.getDate() + n);
     } else if (rec === 'customDays') {
-      const allowed = new Set((task.recurrenceDays || []).map(idx => idxToJsDay(idx)));
+      const days = Array.isArray(task.recurrenceDays) ? task.recurrenceDays : [];
+      const allowed = new Set(days.filter(i => Number.isInteger(i) && i >= 0 && i <= 6).map(idxToJsDay));
       if (allowed.size === 0) dt.setDate(dt.getDate() + 7);
       else { do { dt.setDate(dt.getDate() + 1); } while (!allowed.has(dt.getDay())); }
     } else {
       return isoDate;
     }
     return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+
+  // First allowed occurrence on or after a selected start date.
+  function firstScheduledDate(isoDate, task) {
+    if (typeof isoDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !['customDays', 'weekdays'].includes(task.recurrence)) return isoDate;
+    const days = Array.isArray(task.recurrenceDays) ? task.recurrenceDays : [];
+    const allowed = task.recurrence === 'weekdays' ? new Set([6,0,1,2,3]) : new Set(days.filter(i => Number.isInteger(i) && i >= 0 && i <= 6).map(idxToJsDay));
+    if (!allowed.size) return isoDate;
+    const [y,m,d] = isoDate.split('-').map(Number), date = new Date(y,m-1,d);
+    if (Number.isNaN(date.getTime()) || date.getFullYear() !== y || date.getMonth() !== m-1 || date.getDate() !== d) return isoDate;
+    while (!allowed.has(date.getDay())) date.setDate(date.getDate()+1);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   }
 
   function getRecurrenceLabel(task) {
@@ -47,4 +60,4 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
   }
 
 
-export { idxToJsDay, getNextDateAfterTask, getRecurrenceLabel };
+export { idxToJsDay, firstScheduledDate, getNextDateAfterTask, getRecurrenceLabel };

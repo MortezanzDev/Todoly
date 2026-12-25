@@ -2,7 +2,7 @@
         <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">تقویم ماهانه شمسی</h1>
-            <p class="page-desc">در دسکتاپ تسک‌ها را بکشید؛ در موبایل برای تغییر تاریخ، تسک را باز کنید.</p>
+            <p class="page-desc">تسک‌ها را روی روز مقصد بکشید؛ در موبایل می‌توانید دکمهٔ جابه‌جایی را بزنید و روز مقصد را انتخاب کنید.</p>
           </div>
           <div class="cal-nav">
             <button class="btn btn-ghost" onclick="calNavMonth(-1)">ماه قبل</button>
@@ -19,7 +19,7 @@
             </div>
             <div class="cal-grid max-[640px]:!min-w-0 max-[640px]:!gap-1" id="calGrid"></div>
           </div>
-          <section class="mt-4 hidden max-[640px]:block" aria-label="تسک‌های این ماه"><h2 class="mb-2 text-sm font-semibold">تسک‌های این ماه</h2><div id="mobileCalendarAgenda" class="flex flex-col gap-2"></div></section>
+          <section class="mt-4 hidden max-[640px]:block" aria-label="تسک‌های این ماه"><h2 class="mb-2 text-sm font-semibold">تسک‌های این ماه</h2><p id="calendarMoveStatus" class="mb-2 text-sm text-ui-accent-light" role="status" aria-live="polite"></p><div id="mobileCalendarAgenda" class="flex flex-col gap-2"></div></section>
         </div>
 
         <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">

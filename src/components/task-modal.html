@@ -58,6 +58,9 @@
         </div>
       </div>
 
+      <p id="recurrenceHint" class="mb-3 text-sm text-ui-secondary" hidden></p>
+      <button type="button" id="alignRecurrenceDate" class="btn btn-ghost !mb-3" onclick="alignTaskDueToRecurrence()" hidden>تنظیم سررسید طبق روزهای تکرار</button>
+
       <div class="field" id="intervalField" style="display:none;">
         <label>تکرار هر چند روز؟</label>
         <input type="number" class="input" id="taskInterval" min="2" max="365" value="2" />

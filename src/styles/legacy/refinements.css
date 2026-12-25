@@ -121,3 +121,5 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 .search-result-star { @apply text-ui-warning; @apply inline-flex; }
 /* Chevron direction communicates the open state of custom select menus. */
 .pomo-picker-button[aria-expanded="true"] svg[data-icon="arrow-down-02"] { transform: rotate(180deg); }
+
+#alignRecurrenceDate[hidden] { display: none; }
