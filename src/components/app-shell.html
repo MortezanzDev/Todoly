@@ -17,7 +17,7 @@
           </div>
           <span class="brand-text">Todoly</span>
         </div>
-        <button class="close-sidebar-btn" onclick="closeSidebar()" title="بستن منو" aria-label="بستن منو"><span class="inline-flex rotate-45">{{icon:add}}</span></button>
+        <button class="close-sidebar-btn" onclick="closeSidebar()" title="بستن منو" aria-label="بستن منو"><svg class="close-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       </div>
 
       <div class="nav-section-title">منو</div>
@@ -108,7 +108,7 @@
       <div id="pageOutlet"><!-- PAGE_OUTLET --></div>
     </main>
   </div>
-  <nav aria-label="ناوبری موبایل" class="mobile-bottom-nav fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+8px)] left-1/2 z-50 hidden w-[calc(100%-120px)] min-w-[242px] max-w-[340px] -translate-x-1/2 items-center justify-around gap-0 rounded-full border border-solid border-ui-border-strong bg-ui-card px-1 py-1 shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl max-[980px]:flex">
+  <nav aria-label="ناوبری موبایل" class="mobile-bottom-nav fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+8px)] left-1/2 z-50 hidden w-[calc(100%-112px)] min-w-[250px] max-w-[348px] -translate-x-1/2 items-center justify-around gap-0 rounded-full border border-solid border-ui-border-strong bg-ui-card p-2 shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl max-[980px]:flex">
     <button type="button" data-mobile-view="dashboard" onclick="switchView('dashboard')" aria-label="داشبورد" title="داشبورد" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:home}}</button>
     <button type="button" data-mobile-view="tasks" onclick="switchView('tasks')" aria-label="تسک‌ها" title="تسک‌ها" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:task-square}}</button>
     <button type="button" id="mobileQuickAdd" onclick="openTaskModal()" aria-label="تسک جدید" title="تسک جدید" class="mobile-nav-add grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-0 bg-ui-accent text-[#08090b] shadow-[0_4px_18px_var(--accent-glow)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent">{{icon:add}}</button>
