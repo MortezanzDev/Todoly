@@ -6,13 +6,9 @@ import './styles/components/dashboard-and-tasks.css';
 import './styles/components/overlays.css';
 import './styles/layout/responsive-and-theme.css';
 import './styles/legacy/refinements.css';
-import appShell from './components/app-shell.html?raw';
+import {createShellController, mountShell} from './features/shell/shell.jsx';
 import taskModal from './components/task-modal.html?raw';
-import goalStepModal from './components/goal-step-modal.html?raw';
-import profileModal from './components/profile-modal.html?raw';
-import searchModal from './components/search-modal.html?raw';
-import jalaliPicker from './components/jalali-picker.html?raw';
-import toast from './components/toast.html?raw';
+import { mountToast } from './features/notifications/toast.jsx';
 import dashboardPage from './pages/dashboard.html?raw';
 import tasksPage from './pages/tasks.html?raw';
 import calendarPage from './pages/calendar.html?raw';
@@ -33,9 +29,12 @@ import { startRouter } from './features/navigation/routes.js';
 
 const showOnboarding = prepareOnboarding(localStorage);
 const pages=[dashboardPage,tasksPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
-const shell = appShell.replace('<!-- PAGE_OUTLET -->', pages.join('\n'));
-const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, toast];
-document.body.innerHTML = renderIcons([shell, ...overlays].join('\n'));
+const overlays = [taskModal];
+document.body.innerHTML = '<div id="shell-react-root"></div>' + renderIcons(overlays.join('\n')) + '<div id="toast-react-root"></div><div id="search-react-root"></div><div id="profile-react-root"></div><div id="goal-step-react-root"></div><div id="date-picker-react-root"></div>';
+const shell = createShellController(localStorage);
+mountShell(document.getElementById('shell-react-root'),shell);
+document.getElementById('pageOutlet').innerHTML=renderIcons(pages.join('\n'));
+mountToast(document.getElementById('toast-react-root'));
 // Settings components are mounted once while the legacy state controller remains authoritative.
 mountSettingsPanel(document.getElementById('settings-react-root'), {
   onSave: () => window.saveSettings(),
@@ -48,7 +47,7 @@ mountSettingsPanel(document.getElementById('settings-react-root'), {
   onSound: enabled => window.setSoundEnabled(enabled)
 });
 const pageManager = createPageManager(document.getElementById('pageOutlet'));
-const app = initializeTodoly({ pages: pageManager });
+const app = initializeTodoly({ pages: pageManager, shell });
 startRouter();
 setupTooltips();
 if (showOnboarding) mountOnboarding({ onSave: app.applyOnboardingPreferences });

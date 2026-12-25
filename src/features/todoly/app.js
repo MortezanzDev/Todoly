@@ -1,5 +1,6 @@
 import { mountActivityPages } from '../activity/pages.jsx';
-import { requestConfirmation } from '../../shared/dom/confirmation.js';
+import { requestConfirmation } from '../../shared/dom/confirmation.jsx';
+import { showToast } from '../notifications/toast.jsx';
 import { POMO_KEY, createCleanState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
 import { createAppStore } from '../app-state/store.js';
 import { createNotesController } from '../notes/controller.js';
@@ -14,15 +15,17 @@ import { createRoutinesController } from '../routines/controller.js';
 import { mountRoutinesPage } from '../routines/page.jsx';
 import { mountCalendarPage } from '../calendar/page.jsx';
 import { createTaskFilters, mountTasksPage } from '../tasks/page.jsx';
-import { createTaskSearch } from '../search/index.js';
-import { createProfile } from '../profile/index.js';
+import {createSearchController, mountSearchModal} from '../search/page.jsx';
+import {createProfile,mountProfileModal} from '../profile/page.jsx';
+import {createGoalStepController,mountGoalStepModal} from '../goals/step-modal.jsx';
+import {createDatePicker,mountDatePicker} from '../date-picker/picker.jsx';
 import { escapeHtml } from '../../shared/dom/escape-html.js';
 import { icon } from '../../shared/icons/index.js';
 import { createAppearance } from '../appearance/index.js';
-import { fa, todayISO, offsetISO, toJalali, toGregorian, J_MONTHS, isoToJalali, jalaliToISO, formatPersianDate, formatPersianFullDate, jalaliMonthLength } from '../../shared/date/jalali.js';
+import { fa, todayISO, offsetISO, formatPersianDate, formatPersianFullDate } from '../../shared/date/jalali.js';
 import { firstScheduledDate, getNextDateAfterTask, captureSeriesTemplate } from '../recurrence/rules.js';
 
-export function initializeTodoly({ pages }) {
+export function initializeTodoly({ pages, shell }) {
   const getElement = pages.getElement;
   const { initTheme, initAppearance, pickRandomTheme, setManualColor, setAppearance,
     resetThemeToOrange, syncSoundToggle, unlockSound, playFeedback, setSoundEnabled } =
@@ -30,12 +33,16 @@ export function initializeTodoly({ pages }) {
 // The inner check stroke is the Iconsax linear tick-circle glyph, without its circle.
 const plainCheck = '<svg aria-hidden="true" focusable="false" data-icon="tick" width="24" height="24" viewBox="6 7 12 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.75 11.9999L10.58 14.8299L16.25 9.16992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash: icon('trash'), cal: icon('calendar'), repeat: icon('repeat-arrow') };
-  const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, openSearchNote: id => { switchView('notes', false, () => openNote(id)); }, openSearchGoal: id => { switchView('goals'); }, icons: ICONS });
-  const { openProfileModal, closeProfileModal, saveProfileModal, profileDraftDirty } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback, requestConfirmation });
+  const profile = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback, requestConfirmation });
 
   // State keeps the existing browser-storage format during the migration.
+  const {openProfileModal,closeProfileModal,saveProfileModal,profileDraftDirty}=profile;
+  mountProfileModal(document.getElementById('profile-react-root'),profile);
   const appStore = createAppStore(localStorage);
   let state = appStore.getState();
+  const search=createSearchController({openTaskModal:id=>openTaskModal(id),openSearchNote:id=>{switchView('notes',false,()=>openNote(id));},openSearchGoal:()=>switchView('goals')});
+  const openSearchModal=()=>search.open(), closeSearchModal=()=>search.close(), resetAdvFilters=()=>search.reset();
+  mountSearchModal(document.getElementById('search-react-root'),appStore,search);
   appStore.subscribeWorkingState(next => { state = next; });
   function replaceState(next) { appStore.setWorkingState(next); }
   const notesController = createNotesController({ getState: () => state, commit: fn => v7commit(fn), trashRecord: (...args) => trashRecord(...args), restoreTrash: (...args) => restoreTrash(...args), refreshApp: () => v7refresh(), confirm: requestConfirmation, toast: (...args) => showToast(...args), feedback: (...args) => playFeedback(...args), getElement });
@@ -73,62 +80,14 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     return true;
   }
 
-  let toastTimer;
-  function dismissToast() {
-    clearTimeout(toastTimer);
-    getElement('toast').classList.remove('show');
-    const action = getElement('toastAction');
-    action.style.display = 'none';
-    action.onclick = null;
-  }
-  getElement('toastClose').addEventListener('click', dismissToast);
-
-  function showToast(msg, actionLabel = null, actionFn = null, duration = 2300) {
-    const t = getElement('toast');
-    const btn = getElement('toastAction');
-    const type = actionFn ? 'undo' : /خطا|نامعتبر|ذخیره نشد|پر است/.test(msg) ? 'error'
-      : /حداقل|بنویس|انتخاب کنید|ابتدا|باید|وجود ندارد|انتخاب نشده/.test(msg) ? 'warning'
-      : /ذخیره شد|تکمیل شد|انجام شد|بازگردانی شد|بازیابی شد|اضافه شد|ثبت شد|دانلود شد/.test(msg) ? 'success' : 'info';
-    const icons = { undo: 'refresh-circle', error: 'danger', warning: 'warning-2', success: 'tick-circle', info: 'info-circle' };
-    t.dataset.variant = type;
-    getElement('toastMark').innerHTML = icon(icons[type]);
-    getElement('toastMsg').textContent = msg;
-    if (actionLabel && actionFn) {
-      btn.style.display = 'inline-flex';
-      btn.textContent = actionLabel;
-      btn.onclick = () => { dismissToast(); actionFn(); };
-    } else {
-      btn.style.display = 'none';
-      btn.onclick = null;
-    }
-    const progress = getElement('toastProgress');
-    progress.style.animation = 'none';
-    void progress.offsetWidth;
-    progress.style.animation = `toast-countdown ${duration}ms linear forwards`;
-    t.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(dismissToast, duration);
-  }
-
-  // ---------- Sidebar & Collapse ----------
-  function openSidebar() {
-    getElement('sidebar').classList.add('open');
-    getElement('sidebarOverlay').classList.add('show');
-  }
-  function closeSidebar() {
-    getElement('sidebar').classList.remove('open');
-    getElement('sidebarOverlay').classList.remove('show');
-  }
-  const UI_COLLAPSE_KEY = 'taskbit_ui_collapsed_v1';
-  function initSidebarCollapse() {
-    if (localStorage.getItem(UI_COLLAPSE_KEY) === '1') {
-      document.body.classList.add('sidebar-collapsed');
-    }
-  }
-  function toggleSidebarCollapse() {
-    document.body.classList.toggle('sidebar-collapsed');
-    localStorage.setItem(UI_COLLAPSE_KEY, document.body.classList.contains('sidebar-collapsed') ? '1' : '0');
-  }
+  // React owns the shell; the controller handles navigation and actions.
+  function openSidebar() { shell.update({ sidebarOpen:true }); }
+  function closeSidebar() { shell.update({ sidebarOpen:false }); }
+  function initSidebarCollapse() {}
+  function toggleSidebarCollapse() { shell.toggleCollapse(); }
+  shell.setActions({switchView:(...args)=>switchView(...args),openProfile:()=>openProfileModal(),openSearch:()=>openSearchModal(),openTask:()=>openTaskModal()});
+  function syncShell() { const data=appStore.getSnapshot(); shell.update({userName:data.settings.userName||'کاربر',userHandle:data.settings.userHandle||'@user',activeCount:data.tasks.filter(t=>!t.completed).length,demo:!!data.demoMode}); }
+  appStore.subscribe(syncShell); syncShell();
 
   // ---------- Recurring Engine ----------
   function ensureRecurringTasksActive() {
@@ -207,11 +166,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
 
   // React owns the dashboard and report content; these update shared shell only.
-  function renderDashboard() {
-    getElement('sideUserName').textContent = state.settings.userName || 'کاربر';
-    getElement('sideUserHandle').textContent = state.settings.userHandle || '@user';
-    getElement('navAllCount').textContent = fa(state.tasks.filter(t=>!t.completed).length);
-  }
+  function renderDashboard() {}
   function renderAllTaskLists() {}
 
   function postponeTask(id) {
@@ -266,7 +221,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     persist(true);
     renderDashboard();
     renderAllTaskLists();
-    if (getElement('searchModal').classList.contains('open')) renderAdvSearchResults();
+
   }
 
   function toggleSub(taskId, subId) {
@@ -282,78 +237,24 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     persist(true); renderDashboard(); renderAllTaskLists();
   }
 
-  // ---------- Jalali Picker ----------
-  let pickerYear = 1405, pickerMonth = 1;
-  let pickerFieldId = 'taskDue', pickerTextId = 'jalaliTriggerText';
-
-  function openJalaliPicker(fieldId = 'taskDue', textId = 'jalaliTriggerText') {
-    pickerFieldId = fieldId;
-    pickerTextId = textId;
-    getElement('jalaliClearBtn').hidden = fieldId !== 'taskRecEnd';
-    const fieldEl = getElement(fieldId);
-    const val = fieldEl ? fieldEl.value : '';
-    const [jy, jm] = isoToJalali(val || todayISO());
-    pickerYear = jy; pickerMonth = jm;
-    renderJalaliCalendar();
-    getElement('jalaliPopover').classList.add('open');
-  }
-  function closeJalaliPicker() { getElement('jalaliPopover').classList.remove('open'); }
-  function jalaliNav(dir) {
-    pickerMonth += dir;
-    if (pickerMonth > 12) { pickerMonth = 1; pickerYear++; }
-    else if (pickerMonth < 1) { pickerMonth = 12; pickerYear--; }
-    renderJalaliCalendar();
-  }
-  function renderJalaliCalendar() {
-    const title = getElement('jalaliMonthTitle');
-    const daysBox = getElement('jalaliDays');
-    title.textContent = `${J_MONTHS[pickerMonth - 1]} ${fa(pickerYear)}`;
-    daysBox.innerHTML = '';
-    const len = jalaliMonthLength(pickerYear, pickerMonth);
-    const firstISO = jalaliToISO(pickerYear, pickerMonth, 1);
-    const [gy, gm, gd] = firstISO.split('-').map(Number);
-    const startCol = (new Date(gy, gm - 1, gd).getDay() + 1) % 7;
-    const fieldEl = getElement(pickerFieldId);
-    const selectedISO = fieldEl ? fieldEl.value : '';
-    const today = todayISO();
-
-    for (let i = 0; i < startCol; i++) {
-      const empty = document.createElement('span');
-      empty.className = 'jalali-day empty'; empty.setAttribute('aria-hidden', 'true');
-      daysBox.appendChild(empty);
+  // Calendar rendering and navigation are owned by React; the current task form
+  // still supplies its date fields through this adapter until it is migrated.
+  const picker = createDatePicker({
+    getValue: id => getElement(id)?.value,
+    onSelect: (fieldId, textId, iso) => {
+      const field = getElement(fieldId), text = getElement(textId);
+      if (field) field.value = iso;
+      if (fieldId === 'taskDue') recurrenceAnchor = iso || todayISO();
+      if (text) text.textContent = fieldId === 'taskRecEnd' ? (iso ? formatPersianDate(iso) : 'بدون پایان') : formatPersianDate(iso || todayISO());
+      if (fieldId === 'taskDue') updateRecurrenceHint();
     }
-    for (let d = 1; d <= len; d++) {
-      const iso = jalaliToISO(pickerYear, pickerMonth, d);
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'jalali-day';
-      if (iso === today) btn.classList.add('today');
-      if (iso === selectedISO) btn.classList.add('selected');
-      btn.textContent = fa(d);
-      btn.onclick = () => setDueFromPicker(iso);
-      daysBox.appendChild(btn);
-    }
-  }
-  function setDueFromPicker(iso) {
-    const fieldEl = getElement(pickerFieldId);
-    const textEl = getElement(pickerTextId);
-    if (fieldEl) fieldEl.value = iso;
-    if (pickerFieldId === 'taskDue') recurrenceAnchor = iso || todayISO();
-    if (textEl) {
-      if (pickerFieldId === 'taskRecEnd') textEl.textContent = iso ? formatPersianDate(iso) : 'بدون پایان';
-      else textEl.textContent = formatPersianDate(iso || todayISO());
-    }
-    if (pickerFieldId === 'taskDue') updateRecurrenceHint();
-    closeJalaliPicker();
-  }
-  function clearPickerTarget() {
-    if (pickerFieldId === 'taskRecEnd') {
-      getElement('taskRecEnd').value = '';
-      getElement('recEndTriggerText').textContent = 'بدون پایان';
-      closeJalaliPicker();
-    } else {
-      setDueFromPicker(todayISO());
-    }
-  }
+  });
+  mountDatePicker(document.getElementById('date-picker-react-root'), picker);
+  const openJalaliPicker = (...args) => picker.open(...args);
+  const closeJalaliPicker = () => picker.close();
+  const jalaliNav = direction => picker.navigate(direction);
+  const setDueFromPicker = iso => picker.select(iso);
+  const clearPickerTarget = () => picker.clear();
 
   // ---------- Task Modal ----------
   let draftSubs = [];
@@ -564,8 +465,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     const target = pages.activate(name);
     if (target) target.classList.add('active');
-    document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-    document.querySelectorAll('[data-mobile-view]').forEach(b => { const active = b.dataset.mobileView === name; b.classList.toggle('is-active', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    shell.update({view:name});
     window.scrollTo(0, 0);
     if (name === 'goals') renderGoals();
     else if (name === 'notes') renderNotes();
@@ -695,7 +595,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
 
 
-  function updateDemoNotice(){ getElement('demoNotice').hidden = !state.demoMode; }
+  function updateDemoNotice(){}
   function renderActivityReport() {}
 
   function toggleGoal(id) {
@@ -746,30 +646,11 @@ const tdStar=toggleStar;toggleStar=function(id){const before=state.tasks.find(t=
 const tdRestore=restoreTrash;restoreTrash=function(id,quiet=false){const before=(state.trash||[]).length;tdRestore(id,quiet);if((state.trash||[]).length<before)playFeedback('undo');};
 const tdPurge=purgeTrash;purgeTrash=function(id,force=false){const before=(state.trash||[]).length;tdPurge(id,force);if((state.trash||[]).length<before)playFeedback('remove');};
 
-// The actual goal object stays in state; the modal holds only its id.
-let activeStepGoalId=null, stepReturnFocus=null;
-function openGoalStepModal(id){
-  if(!(state.goals||[]).some(g=>g.id===id))return;
-  activeStepGoalId=id;stepReturnFocus=document.activeElement;
-  const modal=getElement('goalStepModal'),input=getElement('goalStepTitle');
-  input.value='';modal.classList.add('open');setTimeout(()=>input.focus(),30);
-}
-function closeGoalStepModal(force=false){
-  const modal=getElement('goalStepModal');if(!modal.classList.contains('open'))return;
-  if(!force && getElement('goalStepTitle').value.trim()){requestConfirmation('عنوان قدم ذخیره نشده است. از فرم خارج می‌شوی؟',()=>closeGoalStepModal(true),{kind:'discard'});return;}
-  modal.classList.remove('open');activeStepGoalId=null;getElement('goalStepTitle').value='';
-  if(stepReturnFocus?.isConnected)stepReturnFocus.focus();stepReturnFocus=null;
-}
-function saveGoalStep(event){
-  event.preventDefault();const input=getElement('goalStepTitle'),value=input.value.trim(),goal=(state.goals||[]).find(g=>g.id===activeStepGoalId);
-  if(!goal){closeGoalStepModal();showToast('هدف پیدا نشد');return;}
-  if(!value){input.focus();showToast('عنوان قدم را بنویس');return;}
-  if(v7commit(()=>{goal.steps ||= [];goal.steps.push({id:'step_'+Date.now()+Math.random().toString(36).slice(2,6),title:value,done:false});})){
-    playFeedback('save');closeGoalStepModal(true);renderGoals();showToast('قدم اضافه شد');
-  }
-}
+const goalStep=createGoalStepController({getState:()=>state,commit:fn=>v7commit(fn),confirm:requestConfirmation,toast:showToast,feedback:playFeedback});
+const openGoalStepModal=id=>goalStep.open(id),closeGoalStepModal=(force=false)=>goalStep.close(force),saveGoalStep=e=>goalStep.save(e);
+mountGoalStepModal(document.getElementById('goal-step-react-root'),goalStep);
 // Only close when the actual backdrop, not a control inside the dialog, is clicked.
-for(const [id,close] of [['taskModal',closeTaskModal],['profileModal',closeProfileModal],['goalStepModal',closeGoalStepModal],['folderModal',closeFolderModal]]){
+for(const [id,close] of [['taskModal',closeTaskModal],['folderModal',closeFolderModal]]){
  const backdrop=getElement(id);backdrop.addEventListener('click',e=>{if(e.target===backdrop)close();});
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalStepModal').classList.contains('open')){e.preventDefault();e.stopPropagation();closeGoalStepModal();}},true);
@@ -844,7 +725,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   ensureRecurringTasksActive();
   syncSettingsInputs();
   initSidebarCollapse();
-  initAdvSearchListeners();
   renderDashboard();
   renderAllTaskLists();
   renderRoutines();
