@@ -4,10 +4,12 @@ import { flushSync } from 'react-dom';
 import { NoteToolbar } from './toolbar.jsx';
 import { safeNoteHTML } from './sanitize.js';
 import { fa } from '../../shared/date/jalali.js';
+import { AppStoreProvider, useAppState } from '../app-state/react.jsx';
 
 function NotesPage({ controller: c }) {
   useSyncExternalStore(c.subscribe,c.getSnapshot,c.getSnapshot);
-  const d=c.draft, all=c.getState().notes||[], names=c.names(), editor=useRef(null);
+  const state=useAppState();
+  const d=c.draft, all=state.notes||[], names=c.names(), editor=useRef(null);
   useLayoutEffect(()=>{if(editor.current)editor.current.innerHTML=d.html;},[d.editorVersion]);
   const current=all.find(n=>n.id===d.id);
   const query=d.query.trim().toLocaleLowerCase('fa');
@@ -25,4 +27,4 @@ function NotesPage({ controller: c }) {
     <div className={'modal-bg'+(d.folderOpen?' open':'')} id="folderModal"><div className="modal folder-modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle"><div className="modal-head"><h2 className="modal-title" id="folderModalTitle">ساخت پوشه</h2><button type="button" className="icon-act close-button" aria-label="بستن" onClick={()=>c.closeFolder()}><svg className="close-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg></button></div><form id="newFolderForm" onSubmit={c.createFolder}><div className="field"><label htmlFor="newFolderName">نام پوشه</label><input className="input" id="newFolderName" placeholder="مثلاً ایده‌ها" maxLength={100} required value={d.folderName} onChange={e=>c.edit({folderName:e.target.value})}/></div><div className="task-form-actions"><button className="btn btn-primary" type="submit">ساخت پوشه</button><button className="btn btn-ghost" type="button" onClick={()=>c.closeFolder()}>انصراف</button></div></form></div></div>
   </>;
 }
-export function mountNotesPage(container,controller){const root=createRoot(container);flushSync(()=>root.render(<NotesPage controller={controller}/>));return root;}
+export function mountNotesPage(container,controller,store){const root=createRoot(container);flushSync(()=>root.render(<AppStoreProvider store={store}><NotesPage controller={controller}/></AppStoreProvider>));return root;}
