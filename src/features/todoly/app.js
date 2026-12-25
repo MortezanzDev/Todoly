@@ -1,12 +1,16 @@
 import { requestConfirmation } from '../../shared/dom/confirmation.js';
-import { STORAGE_KEY, POMO_KEY, createCleanState, loadState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
+import { POMO_KEY, createCleanState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
+import { createAppStore } from '../app-state/store.js';
 import { createNotesController } from '../notes/controller.js';
 import { mountNotesPage } from '../notes/page.jsx';
 import { mountTrashPage } from '../trash/page.jsx';
 import { goalPeriods, goalBounds, goalIsComplete } from '../goals/model.js';
+import { createGoalDraft, mountGoalsPage } from '../goals/page.jsx';
 import { activateRecurringTasks } from '../recurrence/activate.js';
-import { createRoutines } from '../routines/index.js';
-import { createCalendar } from '../calendar/index.js';
+import { createRoutinesController } from '../routines/controller.js';
+import { mountRoutinesPage } from '../routines/page.jsx';
+import { mountCalendarPage } from '../calendar/page.jsx';
+import { createTaskFilters, mountTasksPage } from '../tasks/page.jsx';
 import { createTaskSearch } from '../search/index.js';
 import { createProfile } from '../profile/index.js';
 import { escapeHtml } from '../../shared/dom/escape-html.js';
@@ -25,18 +29,35 @@ const plainCheck = '<svg aria-hidden="true" focusable="false" data-icon="tick" w
 const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash: icon('trash'), cal: icon('calendar'), repeat: icon('repeat-arrow') };
   const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, openSearchNote: id => { switchView('notes', false, () => openNote(id)); }, openSearchGoal: id => { switchView('goals'); }, icons: ICONS });
   const { openProfileModal, closeProfileModal, saveProfileModal, profileDraftDirty } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback, requestConfirmation });
-  const { calNavMonth, calGoToday, renderCalendar } = createCalendar({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal, playFeedback });
-  const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine, routineDraftDirty, discardRoutineDraft } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons: ICONS, requestConfirmation });
 
   // State keeps the existing browser-storage format during the migration.
-  const loadedState = loadState(localStorage);
-  let state = loadedState.state;
+  const appStore = createAppStore(localStorage);
+  let state = appStore.getState();
+  appStore.subscribeWorkingState(next => { state = next; });
+  function replaceState(next) { appStore.setWorkingState(next); }
   const notesController = createNotesController({ getState: () => state, commit: fn => v7commit(fn), trashRecord: (...args) => trashRecord(...args), restoreTrash: (...args) => restoreTrash(...args), refreshApp: () => v7refresh(), confirm: requestConfirmation, toast: (...args) => showToast(...args), feedback: (...args) => playFeedback(...args), getElement });
-  mountNotesPage(getElement('notes-react-root'), notesController);
-  const trashPage = mountTrashPage(getElement('trash-react-root'), () => state, { onRestore: id => restoreTrash(id), onPurge: id => purgeTrash(id), onEmpty: () => emptyTrash() });
+  mountNotesPage(getElement('notes-react-root'), notesController, appStore);
+  const trashPage = mountTrashPage(getElement('trash-react-root'), appStore, { onRestore: id => restoreTrash(id), onPurge: id => purgeTrash(id), onEmpty: () => emptyTrash() });
+  const routinesController = createRoutinesController({getState:()=>state,commit:fn=>v7commit(fn),confirm:requestConfirmation,toast:(...args)=>showToast(...args),feedback:(...args)=>playFeedback(...args),renderDashboard:()=>renderDashboard(),renderAllTaskLists:()=>renderAllTaskLists(),showAllTasks:()=>showAllTasks()});
+  mountRoutinesPage(getElement('routines-react-root'), appStore, routinesController);
+  mountCalendarPage(getElement('calendar-react-root'), appStore, {onOpen:id=>openTaskModal(id),onDrop:(id,iso)=>{if(!iso){showToast('تسک روی هیچ روزی رها نشد');return;}const task=state.tasks.find(t=>t.id===id);if(!task)return;if(!v7commit(()=>{task.dueDate=iso;}))return;renderDashboard();renderAllTaskLists();playFeedback('save');showToast(`تاریخ «${task.title}» به ${formatPersianDate(iso)} تغییر کرد`);}});
+  const renderCalendar = () => {};
+  const taskFilters = createTaskFilters();
+  mountTasksPage(getElement('tasks-react-root'),appStore,taskFilters,{open:id=>openTaskModal(id),toggle:id=>toggleComplete(id),toggleSub:(id,sub)=>toggleSub(id,sub),postpone:id=>postponeTask(id),star:id=>toggleStar(id),remove:id=>deleteTask(id)});
+  const goalDraft = createGoalDraft();
+  mountGoalsPage(getElement('goals-react-root'), appStore, goalDraft, {
+    add:(raw,period)=>{const title=raw.trim();if(!title){showToast('برای هدف عنوان بنویس');return false;}const {start,end}=goalBounds(period);if(!v7commit(()=>{state.goals ||= [];state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});}))return false;renderGoals();playFeedback('save');showToast('هدف اضافه شد');return true;},
+    toggle:id=>toggleGoal(id), remove:id=>deleteGoal(id), addStep:id=>openGoalStepModal(id),
+    pin:id=>{const g=state.goals.find(x=>x.id===id);if(!g)return;if(!g.pinned&&state.goals.filter(x=>x.pinned).length>=2){showToast('حداکثر دو هدف را سنجاق کن');return;}if(v7commit(()=>{g.pinned=!g.pinned;})){playFeedback(g.pinned?'save':'undo');renderGoals();}},
+    toggleStep:(id,stepId)=>{const step=state.goals.find(g=>g.id===id)?.steps?.find(s=>s.id===stepId);if(step&&v7commit(()=>{step.done=!step.done;})){playFeedback(step.done?'check':'undo');renderGoals();}},
+    deleteStep:(id,stepId)=>{const goal=state.goals.find(g=>g.id===id);if(goal&&v7commit(()=>{goal.steps=goal.steps.filter(s=>s.id!==stepId);})){playFeedback('remove');renderGoals();}}
+  });
+  const routineDraftDirty = () => routinesController.dirty();
+  const discardRoutineDraft = () => routinesController.reset();
+  const renderRoutines = () => {};
 
   function persist(silent = false) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { showToast('حافظه مرورگر پر است؛ تغییرات ذخیره نشدند'); return false; }
+    if (!appStore.persist().ok) { showToast('حافظه مرورگر پر است؛ تغییرات ذخیره نشدند'); return false; }
     const el = getElement('savedStatusText');
     if (el) {
       const nowTime = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' }).format(new Date());
@@ -505,55 +526,10 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
 
   // ---------- Tasks Render ----------
-  let filterStatus = 'all';
-  let filterCat = 'all';
   const renderedTasks = new Map();
-
   function renderAllTaskLists() {
-    const today = todayISO();
-    const filtered = state.tasks.filter(t => {
-      if (filterStatus === 'today') { if (t.completed || (t.dueDate && t.dueDate > today)) return false; }
-      else if (filterStatus === 'tomorrow') { if (t.completed || t.dueDate !== offsetISO(1)) return false; }
-      else if (filterStatus === 'recurring') { if (!t.recurrence || t.recurrence === 'none') return false; }
-      else if (filterStatus === 'starred') { if (!t.starred) return false; }
-      else if (filterStatus === 'completed') { if (!t.completed) return false; }
-      if (filterCat !== 'all' && t.category !== filterCat) return false;
-      return true;
-    });
-
-    // Show a non-editable preview of a recurring task due tomorrow when its
-    // next occurrence has not yet been generated by the existing engine.
-    if (filterStatus === 'tomorrow') {
-      const series = new Map();
-      state.tasks.forEach(t => {
-        if (!t.recurrence || t.recurrence === 'none') return;
-        const key = t.seriesId || (t.title + '|' + t.recurrence);
-        if (!series.has(key)) series.set(key, []);
-        series.get(key).push(t);
-      });
-      series.forEach(items => {
-        if (items.some(t => !t.completed)) return;
-        const latest = items.filter(t => t.completed && (t.completedDate || t.completedAt))
-          .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0];
-        if (!latest || (filterCat !== 'all' && latest.category !== filterCat)) return;
-        const completedDate = latest.completedDate || new Date(latest.completedAt).toISOString().slice(0, 10);
-        const next = getNextDateAfterTask(completedDate, latest);
-        if (next === offsetISO(1) && (!latest.recurrenceEnd || next <= latest.recurrenceEnd))
-          filtered.push({ ...latest, id: 'preview_' + latest.id, completed:false, dueDate:next, _projected:true });
-      });
-    }
-    const prioMap = { high: 0, med: 1, low: 2 };
-    filtered.sort((a, b) => {
-      if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
-      if (!!a.starred !== !!b.starred) return Number(!!b.starred)-Number(!!a.starred);
-      if (prioMap[a.priority] !== prioMap[b.priority]) return prioMap[a.priority] - prioMap[b.priority];
-      return b.createdAt - a.createdAt;
-    });
-
-    renderListInto('fullTaskList', filtered);
     renderDailyHistoryLog();
     renderPomodoroTaskSelect();
-    if (getElement('view-calendar').classList.contains('active')) renderCalendar();
   }
 
   function renderListInto(containerId, list) {
@@ -1104,11 +1080,11 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     let message = '';
     if (getElement('view-routines').classList.contains('active') && name !== 'routines' && routineDraftDirty()) message = 'روتین ذخیره نشده است. از صفحه خارج می‌شوی؟';
     else if (name !== 'settings' && settingsDraftDirty()) message = 'تنظیمات ذخیره نشده است. از صفحه خارج می‌شوی؟';
-    else if (getElement('view-goals').classList.contains('active') && name !== 'goals' && getElement('goalTitle').value.trim()) message = 'هدف ذخیره نشده است. از صفحه خارج می‌شوی؟';
+    else if (getElement('view-goals').classList.contains('active') && name !== 'goals' && goalDraft.draft.title.trim()) message = 'هدف ذخیره نشده است. از صفحه خارج می‌شوی؟';
     else if (getElement('view-notes').classList.contains('active') && name !== 'notes' && notesController.draft.dirty) message = 'تغییرات یادداشت ذخیره نشده است. از صفحه خارج می‌شوی؟';
     if (message && !confirmed) { requestConfirmation(message, () => switchView(name, true, afterNavigate), { kind: 'discard' }); return false; }
     if (confirmed && getElement('view-routines').classList.contains('active') && name !== 'routines') discardRoutineDraft();
-    if (confirmed && getElement('view-goals').classList.contains('active') && name !== 'goals') getElement('goalTitle').value = '';
+    if (confirmed && getElement('view-goals').classList.contains('active') && name !== 'goals') goalDraft.reset();
     if (name !== 'notes') notesController.clearDirty();
     hideChartReport();
     closeSidebar();
@@ -1138,8 +1114,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
 
   function showAllTasks() {
     switchView('tasks', false, () => {
-      getElement('statusTabs').querySelector('[data-filter="all"]').click();
-      getElement('catRow').querySelector('[data-cat="all"]').click();
+      taskFilters.reset();
     });
   }
 
@@ -1150,22 +1125,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
       p.classList.add('active');
       chartDaysRange = Number(p.dataset.days);
       renderLineChart();
-    });
-  });
-  document.querySelectorAll('#statusTabs .seg-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('#statusTabs .seg-tab').forEach(x => x.classList.remove('active'));
-      tab.classList.add('active');
-      filterStatus = tab.dataset.filter;
-      renderAllTaskLists();
-    });
-  });
-  document.querySelectorAll('#catRow .cat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#catRow .cat-btn').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
-      filterCat = btn.dataset.cat;
-      renderAllTaskLists();
     });
   });
   document.querySelectorAll('#pomoModes .pomo-mode').forEach(btn => {
@@ -1273,10 +1232,10 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
         if (parsed && Array.isArray(parsed.tasks)) {
           requestConfirmation('بازیابی فایل همه داده‌های فعلی این مرورگر را جایگزین می‌کند. ابتدا بکاپ بگیر. ادامه می‌دهی؟', () => {
           const previousState = state;
-          state = parsed;
+          replaceState(parsed);
           normalizeState(state);
           removeRetiredGoalFields(state);
-          if (!persist(true)) { state=previousState; event.target.value=''; return; }
+          if (!persist(true)) { replaceState(previousState); event.target.value=''; return; }
           notesController.reset();
           syncSettingsInputs();
           renderDashboard();
@@ -1293,10 +1252,10 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
   function resetAll(force=false) {
     if (!force) { requestConfirmation('همه داده‌ها به طور کامل حذف و صفر می‌شوند. مطمئنید؟', () => resetAll(true), { kind: 'danger' }); return; }
-    localStorage.removeItem(STORAGE_KEY);
+    const previousState = state;
+    replaceState(createCleanState());
+    if (!persist(true)) { replaceState(previousState); return; }
     localStorage.removeItem(POMO_KEY);
-    state = createCleanState();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     pomoTotalSec = 25 * 60; pomoLeftSec = 25 * 60; pomoRunning = false;
     clearInterval(pomoInterval);
     savePomoState(); updatePomoUI(); syncSettingsInputs();
@@ -1323,14 +1282,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     document.querySelectorAll('[data-report]').forEach(b=>b.classList.toggle('active',Number(b.dataset.report)===reportDays));
   }
 
-  function addGoal() {
-    const title=getElement('goalTitle').value.trim(), period=getElement('goalPeriod').value;
-    if(!title) {showToast('برای هدف عنوان بنویس');return;}
-    const {start,end}=goalBounds(period); state.goals ||= [];
-    state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});
-    if(!persist(true)) return;
-    getElement('goalTitle').value='';renderGoals();playFeedback('save');showToast('هدف اضافه شد');
-  }
   function toggleGoal(id) {
     const goal=(state.goals||[]).find(g=>g.id===id); if(!goal)return;
     goal.completed=!goalIsComplete(goal); playFeedback(goal.completed?'check':'undo'); if(!persist(true)) return;
@@ -1361,11 +1312,10 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   function newNote(force=false) { notesController.newNote(force); }
   function openFolderForm() { notesController.openFolder(); }
   function closeFolderModal(force=false) { return notesController.closeFolder(force); }
-  window.addEventListener('beforeunload', e=>{if(notesController.draft.dirty || taskDraftDirty() || profileDraftDirty() || settingsDraftDirty() || (getElement('view-goals').classList.contains('active') && getElement('goalTitle').value.trim()) || (getElement('view-routines').classList.contains('active') && routineDraftDirty()) || (getElement('goalStepModal').classList.contains('open') && getElement('goalStepTitle').value.trim()) || (getElement('folderModal').classList.contains('open') && getElement('newFolderName').value.trim())){e.preventDefault();e.returnValue='';}});
+  window.addEventListener('beforeunload', e=>{if(notesController.draft.dirty || taskDraftDirty() || profileDraftDirty() || settingsDraftDirty() || (getElement('view-goals').classList.contains('active') && goalDraft.draft.title.trim()) || (getElement('view-routines').classList.contains('active') && routineDraftDirty()) || (getElement('goalStepModal').classList.contains('open') && getElement('goalStepTitle').value.trim()) || (getElement('folderModal').classList.contains('open') && getElement('newFolderName').value.trim())){e.preventDefault();e.returnValue='';}});
 
 // Todoly v7: local-first additions
-let openGoalIds=new Set();
-function v7commit(fn){const old=JSON.parse(JSON.stringify(state)); try{fn();if(!persist(true)){state=old;return false;}return true;}catch(e){state=old;console.error(e);showToast('تغییرات ذخیره نشد');return false;}}
+function v7commit(fn){const old=JSON.parse(JSON.stringify(state)); try{fn();if(!persist(true)){replaceState(old);return false;}return true;}catch(e){replaceState(old);console.error(e);showToast('تغییرات ذخیره نشد');return false;}}
 function v7refresh(){renderDashboard();renderAllTaskLists();renderNotes();renderTrash();renderActivityReport();if(getElement('view-calendar').classList.contains('active'))renderCalendar();}
 function trashRecord(type,id){const key={task:'tasks',goal:'goals',note:'notes'}[type];if(!key)return null;let tid='trash_'+Date.now()+'_'+Math.random().toString(36).slice(2,9);const idx=state[key].findIndex(x=>x.id===id);if(idx<0)return null;const ok=v7commit(()=>{state.trash ||= [];const [item]=state[key].splice(idx,1);state.trash.unshift({id:tid,type,item,index:idx,deletedAt:Date.now()});});return ok?tid:null;}
 function restoreTrash(id,quiet=false){const record=(state.trash||[]).find(x=>x.id===id);if(!record)return;const key={task:'tasks',goal:'goals',note:'notes'}[record.type];if(!key)return;if(state[key].some(x=>x.id===record.item.id)){showToast('این مورد از قبل وجود دارد');return;}if(!v7commit(()=>{const item=record.item;if(record.type==='task'&&item.completed)item.restoredAt=Date.now();state[key].splice(Math.min(record.index||0,state[key].length),0,item);state.trash=state.trash.filter(x=>x.id!==id);} ))return;v7refresh();if(!quiet)showToast('مورد بازیابی شد');}
@@ -1374,13 +1324,13 @@ deleteTask=function(id){const tid=trashRecord('task',id);if(!tid)return;playFeed
 deleteGoal=function(id,force=false){if(!force){requestConfirmation('هدف به سطل زباله منتقل شود؟',()=>deleteGoal(id,true),{kind:'delete'});return;}const tid=trashRecord('goal',id);if(tid){v7refresh();playFeedback('remove');showToast('هدف به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);}};
 
 function renderTrash(){trashPage.refresh();}
-addGoal=function(){const inp=getElement('goalTitle'),title=inp.value.trim(),period=getElement('goalPeriod').value;if(!title){showToast('برای هدف عنوان بنویس');return;}const {start,end}=goalBounds(period);if(!v7commit(()=>{state.goals ||= [];state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});}))return;inp.value='';renderGoals();playFeedback('save');showToast('هدف اضافه شد');};
+
 toggleGoal=function(id){const goal=(state.goals||[]).find(g=>g.id===id);if(!goal)return;const complete=!goalIsComplete(goal);if(!v7commit(()=>goal.completed=complete))return;playFeedback(complete?'check':'undo');renderGoals();showToast(complete?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');};
 const originalReport=renderActivityReport;
 renderActivityReport=function(){originalReport();const box=getElement('reportCompare');if(!box)return;const days=reportDays;function sum(from,to){const seq=Array.from({length:days},(_,i)=>offsetISO(from+i));const count=seq.map(getDayCount);return {n:count.reduce((a,b)=>a+b,0),active:count.filter(n=>n>0).length,minutes:(state.pomodoroLogs||[]).filter(x=>x.date>=seq[0]&&x.date<=seq[seq.length-1]&&Number(x.minutes)>=15).reduce((a,x)=>a+(Number(x.minutes)||0),0),start:seq[0],end:seq[seq.length-1]};}const a=sum(1-days,0),b=sum(1-2*days,-days);const metric=(label,x,y)=>`<div class="compare-metric"><span>${label}</span><strong>${fa(x)} <small>در برابر</small> ${fa(y)}</strong><small>${x===y?'بدون تغییر':fa(Math.abs(x-y))+(x>y?' بیشتر':' کمتر')}</small></div>`;box.innerHTML=`<div class="compare-head"><strong>مقایسه با ${fa(days)} روز قبل‌تر</strong><span class="card-sub">${formatPersianDate(b.start)} تا ${formatPersianDate(b.end)}</span></div><div class="compare-grid">${metric('فعالیت',a.n,b.n)}${metric('روز فعال',a.active,b.active)}${metric('دقیقه تمرکز',a.minutes,b.minutes)}</div><div class="card-sub">عدد اول مربوط به بازه انتخابی و عدد دوم مربوط به بازه قبل است.</div>`;};
 
 const V8_ICONS={pin:icon('flag'),trash:icon('trash'),close:'<span class="inline-flex rotate-45">'+icon('add')+'</span>'};
-renderGoals=function(){const box=getElement('goalsList'),dash=getElement('dashboardGoals'), goals=state.goals||[];
+renderGoals=function(){const box=null,dash=getElement('dashboardGoals'), goals=state.goals||[];
 function row(g,compact){const el=document.createElement('div');el.className=(compact?'dashboard-goal':'goal-item')+(goalIsComplete(g)?' completed':'');const main=document.createElement('div');main.className='goal-row'+(compact?' dashboard-goal-inner':'');const check=document.createElement('input');check.type='checkbox';check.className='goal-check';check.checked=goalIsComplete(g);check.setAttribute('aria-label','تکمیل هدف');check.onchange=()=>toggleGoal(g.id);const content=document.createElement('div');content.className='goal-content';const titleLine=document.createElement('div');titleLine.className='goal-title-line';const title=document.createElement('strong');title.className='goal-title';title.textContent=g.title||'هدف';titleLine.append(title);if(g.pinned){const marker=document.createElement('span');marker.className='goal-pin-marker';marker.innerHTML=V8_ICONS.pin;marker.title='هدف سنجاق‌شده';titleLine.append(marker);}const sub=document.createElement('div');sub.className='card-sub';sub.textContent=(goalPeriods[g.period]||'هدف')+(!compact&&g.start&&g.end?' • '+formatPersianDate(g.start)+' تا '+formatPersianDate(g.end):'');content.append(titleLine,sub);main.append(check,content);el.append(main);if(compact)return el;
 const actions=document.createElement('div');actions.className='goal-icon-actions';function button(svg,label,fn,active){const b=document.createElement('button');b.type='button';b.className='goal-icon'+(active?' is-active':'');b.innerHTML=svg;b.title=label;if(label==='حذف هدف')b.classList.add('is-danger');b.setAttribute('aria-label',label);if(typeof active==='boolean')b.setAttribute('aria-pressed',String(active));b.onclick=fn;actions.append(b);}button(V8_ICONS.pin,g.pinned?'برداشتن سنجاق':'سنجاق هدف',()=>{if(!g.pinned&&goals.filter(x=>x.pinned).length>=2){showToast('حداکثر دو هدف را سنجاق کن');return;}if(v7commit(()=>g.pinned=!g.pinned)){playFeedback(g.pinned?'save':'undo');renderGoals();}},!!g.pinned);button(''+icon('add')+'','افزودن قدم',()=>openGoalStepModal(g.id));button(V8_ICONS.trash,'حذف هدف',()=>deleteGoal(g.id));main.append(actions);
 const steps=document.createElement('div');steps.className='goal-steps';(g.steps||[]).forEach(step=>{const line=document.createElement('div');line.className='goal-step sub-row'+(step.done?' done':'');const c=document.createElement('input');c.type='checkbox';c.className='goal-check sub-box';c.checked=!!step.done;c.setAttribute('aria-label','تکمیل قدم');c.onchange=()=>{if(v7commit(()=>step.done=c.checked)){playFeedback(c.checked?'check':'undo');renderGoals();}};const label=document.createElement('span');label.className='step-title';label.textContent=step.title;const del=document.createElement('button');del.type='button';del.className='goal-step-delete';del.innerHTML=V8_ICONS.close;del.setAttribute('aria-label','حذف قدم');del.onclick=()=>{if(v7commit(()=>g.steps=g.steps.filter(s=>s.id!==step.id))){playFeedback('remove');renderGoals();}};line.append(c,label,del);steps.append(line);});if((g.steps||[]).length)el.append(steps);return el;}
@@ -1425,9 +1375,6 @@ document.addEventListener('pointerdown',ev=>{if(tdOpen&&!tdList.contains(ev.targ
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tdOpen){ev.stopPropagation();tdClose(true);}},true);
 function tdPosition(entry){const r=entry.button.getBoundingClientRect();if(r.bottom<0 || r.top>innerHeight){tdClose();return;}const below=innerHeight-r.bottom-12,above=r.top-12,openBelow=below>=Math.min(220,above);tdList.style.left=Math.max(8,Math.min(innerWidth-r.width-8,r.left))+'px';tdList.style.width=Math.min(r.width,innerWidth-16)+'px';tdList.style.maxHeight=Math.max(90,Math.min(240,(openBelow?below:above)-6))+'px';tdList.style.top=openBelow?(r.bottom+6)+'px':'auto';tdList.style.bottom=openBelow?'auto':(innerHeight-r.top+6)+'px';}
 document.addEventListener('scroll',ev=>{if(tdOpen&&!tdList.contains(ev.target))tdPosition(tdOpen);},true);window.addEventListener('resize',()=>{if(tdOpen)tdPosition(tdOpen);});
-// Keep steps and their editor inside the card content column.
-const tdOriginalGoals=renderGoals;
-renderGoals=function(){tdOriginalGoals();document.querySelectorAll('#goalsList .goal-item').forEach(card=>{const content=card.querySelector('.goal-content'),steps=card.querySelector(':scope > .goal-steps'),form=card.querySelector(':scope > .goal-step-form');if(steps)content.append(steps);if(form)content.append(form);});};
 // Task-like cards with the original trash counters and actions.
 
 function emptyTrash(force=false){const count=(state.trash||[]).length;if(!count)return;if(!force){requestConfirmation('همه '+fa(count)+' مورد سطل زباله برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.',()=>emptyTrash(true),{kind:'danger'});return;}if(v7commit(()=>{state.trash=[];})){renderTrash();playFeedback('remove');showToast('سطل زباله خالی شد');}}
@@ -1481,10 +1428,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   Object.assign(window, {
     addDraftSub,
     alignTaskDueToRecurrence,
-    addGoal,
-    addRoutineItem,
-    calGoToday,
-    calNavMonth,
     clearPickerTarget,
     closeGoalStepModal,
     closeFolderModal,
@@ -1493,7 +1436,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     closeSearchModal,
     closeSidebar,
     closeTaskModal,
-    deleteRoutine,
     deleteTask,
     emptyTrash,
     exportJSON,
@@ -1516,10 +1458,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     resetAll,
     resetPomodoro,
     resetThemeToOrange,
-    runRoutine,
     saveGoalStep,
     saveProfileModal,
-    saveRoutine,
     saveSettings,
     saveTask,
     setAppearance,
@@ -1536,7 +1476,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     toggleSub,
     todayISO,
     offsetISO,
-    removeDraftSub, removeDraftRoutineItem
+    removeDraftSub
   });
   // ---------- Boot ----------
   initTheme();
@@ -1555,6 +1495,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   updatePomoUI();
   renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
   tdInitSelects();
-  if(loadedState.goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
+  if(appStore.goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
   return { applyOnboardingPreferences };
 }
