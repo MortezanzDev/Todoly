@@ -188,3 +188,17 @@
       transition: background 0.35s, box-shadow 0.35s;
       @apply shrink-0;
     }
+
+/* Confirmation is deliberately above every app overlay, including mobile search. */
+.confirmation-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.65); }
+.confirmation-card { width: min(100%, 420px); padding: 24px; border: 1px solid var(--border-hi, var(--border)); border-radius: 16px; background: var(--card); color: var(--text); box-shadow: 0 16px 45px rgba(0,0,0,.3); }
+.confirmation-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(229,100,88,.15); color: #e97366; font-size: 1.35rem; font-weight: 700; }
+.confirmation-card h2 { margin: 16px 0 8px; font-size: 1.05rem; font-weight: 700; }
+.confirmation-card p { margin: 0; line-height: 1.9; color: var(--text-2); font-size: .9rem; }
+.confirmation-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+.confirmation-actions .btn { min-height: 44px; }
+.confirmation-accept { background: #db574d; color: #fff; border: 1px solid #db574d; }
+.confirmation-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.search-types { display: flex; flex: none; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.search-types .adv-chip { min-height: 38px; padding: 6px 14px; white-space: nowrap; }
+#advSearchInput { display: block; width: 100%; min-height: 48px; flex-shrink: 0; }
