@@ -25,20 +25,36 @@ import notesPage from './pages/notes.html?raw';
 import trashPage from './pages/trash.html?raw';
 import settingsPage from './pages/settings.html?raw';
 import { initializeTodoly } from './features/todoly/app.js';
-import { mountBackupPanel } from './features/settings/backup-panel.jsx';
+import { mountSettingsPanel } from './features/settings/settings-panel.jsx';
+import { mountNoteToolbar } from './features/notes/toolbar.jsx';
+import { setupTooltips } from './shared/dom/tooltips.js';
+import { prepareOnboarding, mountOnboarding } from './features/onboarding/index.jsx';
+import './styles/components/onboarding-tooltip.css';
 import { createPageManager } from './features/navigation/page-manager.js';
 import { startRouter } from './features/navigation/routes.js';
 
+const showOnboarding = prepareOnboarding(localStorage);
 const pages=[dashboardPage,tasksPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
 const shell = appShell.replace('<!-- PAGE_OUTLET -->', pages.join('\n'));
 const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, activityTooltip, toast];
 document.body.innerHTML = renderIcons([shell, ...overlays].join('\n'));
-// Mount before legacy initialization so settings remains available on detached routes.
-mountBackupPanel(document.getElementById('settings-backup-root'), {
+// Settings components are mounted once while the legacy state controller remains authoritative.
+mountSettingsPanel(document.getElementById('settings-react-root'), {
+  onSave: () => window.saveSettings(),
   onExport: () => window.exportJSON(),
   onImport: event => window.importJSON(event),
-  onReset: () => window.resetAll()
+  onReset: () => window.resetAll(),
+  onRandom: () => window.pickRandomTheme(),
+  onResetTheme: () => window.resetThemeToOrange(),
+  onAppearance: mode => window.setAppearance(mode),
+  onSound: enabled => window.setSoundEnabled(enabled)
+});
+mountNoteToolbar(document.getElementById('note-toolbar-root'), {
+  onChecklist: () => window.insertNoteChecklist(),
+  onFormat: command => window.noteFormat(command)
 });
 const pageManager = createPageManager(document.getElementById('pageOutlet'));
-initializeTodoly({ pages: pageManager });
+const app = initializeTodoly({ pages: pageManager });
 startRouter();
+setupTooltips();
+if (showOnboarding) mountOnboarding({ onSave: app.applyOnboardingPreferences });
