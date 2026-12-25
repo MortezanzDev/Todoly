@@ -214,3 +214,15 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 .note-editor ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 6px; }
 .note-editor ul[data-type="taskList"] li > label { flex: none; }
 .note-editor ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }
+
+/* Vertically center dropdown and calendar glyphs inside their controls. */
+.pomo-picker-button > span:last-child, .jalali-trigger > span:last-child {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto; line-height: 0;
+}
+.pomo-picker-button > span:last-child svg, .jalali-trigger > span:last-child svg { display: block; }
+/* Keep the routine inputs evenly spaced, including when the draft is empty. */
+.routine-build-field { margin-bottom: 10px; }
+.routine-item-controls { display: grid; gap: 10px; }
+.routine-item-controls .draft-list { margin-top: 0; }
+.routine-item-controls .draft-list:empty { display: none; }

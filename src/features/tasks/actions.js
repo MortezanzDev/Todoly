@@ -1,5 +1,5 @@
 import { todayISO, offsetISO, formatPersianDate } from '../../shared/date/jalali.js';
-import { getNextDateAfterTask } from '../recurrence/rules.js';
+import { getNextScheduledDate, recurrenceFor, captureSeriesTemplate } from '../recurrence/rules.js';
 
 function logCompletion(state, task) {
   const day = todayISO();
@@ -61,10 +61,11 @@ export function createTaskActions({ getState, commit, toast, feedback, trash, re
       return;
     feedback(completed ? 'check' : 'undo');
     if (completed) {
-      if (task.recurrence && task.recurrence !== 'none') {
-        const next = getNextDateAfterTask(todayISO(), task);
+      if (recurrenceFor(task) && recurrenceFor(task) !== 'none') {
+        const next = getNextScheduledDate(task, todayISO());
+        const end = (task.seriesTemplate || task).recurrenceEnd;
         toast(
-          task.recurrenceEnd && next > task.recurrenceEnd
+          end && next > end
             ? 'انجام شد! این روتین به پایان رسید'
             : `انجام شد! نسخه بعدی ${formatPersianDate(next)} فعال می‌شود`,
         );
@@ -88,7 +89,10 @@ export function createTaskActions({ getState, commit, toast, feedback, trash, re
   function postpone(id) {
     const task = getState().tasks.find((x) => x.id === id);
     if (!task || task.completed || (task.dueDate && task.dueDate > todayISO())) return;
-    if (commit(() => (task.dueDate = offsetISO(1)))) toast('تسک به فردا منتقل شد');
+    if (commit(() => {
+      if (recurrenceFor(task) === 'monthly') captureSeriesTemplate(task);
+      task.dueDate = offsetISO(1);
+    })) toast('تسک به فردا منتقل شد');
   }
   function remove(id) {
     const tid = trash('task', id);
