@@ -13,7 +13,9 @@ export function initializeTodoly({ pages }) {
   const { initTheme, initAppearance, pickRandomTheme, setManualColor, setAppearance,
     resetThemeToOrange, syncSoundToggle, unlockSound, playFeedback, setSoundEnabled } =
       createAppearance({ getElement, showToast });
-const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit'), trash: icon('trash'), cal: icon('calendar'), repeat: icon('repeat-arrow') };
+// The inner check stroke is the Iconsax linear tick-circle glyph, without its circle.
+const plainCheck = '<svg aria-hidden="true" focusable="false" data-icon="tick" width="24" height="24" viewBox="6 7 12 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.75 11.9999L10.58 14.8299L16.25 9.16992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash: icon('trash'), cal: icon('calendar'), repeat: icon('repeat-arrow') };
   const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, icons: ICONS });
   const { openProfileModal, closeProfileModal, saveProfileModal } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast });
   const { calNavMonth, calGoToday, renderCalendar } = createCalendar({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal });
@@ -90,30 +92,40 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
   }
 
   let toastTimer;
+  function dismissToast() {
+    clearTimeout(toastTimer);
+    getElement('toast').classList.remove('show');
+    const action = getElement('toastAction');
+    action.style.display = 'none';
+    action.onclick = null;
+  }
+  getElement('toastClose').addEventListener('click', dismissToast);
+
   function showToast(msg, actionLabel = null, actionFn = null, duration = 2300) {
     const t = getElement('toast');
-    const msgEl = getElement('toastMsg');
     const btn = getElement('toastAction');
-    msgEl.textContent = msg;
+    const type = actionFn ? 'undo' : /خطا|نامعتبر|ذخیره نشد|پر است/.test(msg) ? 'error'
+      : /حداقل|بنویس|انتخاب کنید|ابتدا|باید|وجود ندارد|انتخاب نشده/.test(msg) ? 'warning'
+      : /ذخیره شد|تکمیل شد|انجام شد|بازگردانی شد|بازیابی شد|اضافه شد|ثبت شد|دانلود شد/.test(msg) ? 'success' : 'info';
+    const icons = { undo: 'refresh-circle', error: 'danger', warning: 'warning-2', success: 'tick-circle', info: 'info-circle' };
+    t.dataset.variant = type;
+    getElement('toastMark').innerHTML = icon(icons[type]);
+    getElement('toastMsg').textContent = msg;
     if (actionLabel && actionFn) {
       btn.style.display = 'inline-flex';
       btn.textContent = actionLabel;
-      btn.onclick = () => {
-        btn.style.display = 'none';
-        clearTimeout(toastTimer);
-        t.classList.remove('show');
-        actionFn();
-      };
+      btn.onclick = () => { dismissToast(); actionFn(); };
     } else {
       btn.style.display = 'none';
       btn.onclick = null;
     }
+    const progress = getElement('toastProgress');
+    progress.style.animation = 'none';
+    void progress.offsetWidth;
+    progress.style.animation = `toast-countdown ${duration}ms linear forwards`;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      t.classList.remove('show');
-      btn.style.display = 'none';
-    }, duration);
+    toastTimer = setTimeout(dismissToast, duration);
   }
 
   // ---------- Sidebar & Collapse ----------
@@ -677,7 +689,7 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
         <button type="button" class="check-btn ${task.completed ? 'checked' : ''} ${justCompleted ? 'motion-check' : ''}" aria-label="${task.completed ? 'بازگرداندن تسک به وضعیت انجام‌نشده' : 'تکمیل تسک'}" aria-pressed="${task.completed}" onclick="toggleComplete('${task.id}')">${ICONS.check}</button>
         <div class="task-main">
           <div class="task-top">
-            <span class="task-title">${escapeHtml(task.title)}</span>
+            <button type="button" class="task-title task-edit-trigger" onclick="openTaskModal('${task.id}')">${escapeHtml(task.title)}</button>
             <span class="tag tag-cat">${escapeHtml(task.category)}</span>
             ${repeatBadge}
           </div>
@@ -691,9 +703,11 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
         <div class="task-actions">
           ${!task.completed && (!task.dueDate || task.dueDate <= todayISO()) ? `<button class="icon-act" title="انتقال به فردا" aria-label="انتقال به فردا" onclick="postponeTask('${task.id}')">${icon('calendar')}</button>` : ''}
           <button class="icon-act star ${task.starred ? 'on' : ''}" title="ستاره‌دار" aria-label="ستاره‌دار" onclick="toggleStar('${task.id}')">${ICONS.star}</button>
-          <button class="icon-act" title="ویرایش" aria-label="ویرایش" onclick="openTaskModal('${task.id}')">${ICONS.edit}</button>
           <button class="icon-act del" title="حذف" aria-label="حذف" onclick="deleteTask('${task.id}')">${ICONS.trash}</button>
         </div>`;
+      card.addEventListener('click', event => {
+        if (!event.target.closest('button, a, input, select, textarea, [contenteditable], .sub-row')) openTaskModal(task.id);
+      });
       box.appendChild(card);
     });
   }
@@ -1463,8 +1477,8 @@ function trashRecord(type,id){const key={task:'tasks',goal:'goals',note:'notes'}
 function restoreTrash(id,quiet=false){const record=(state.trash||[]).find(x=>x.id===id);if(!record)return;const key={task:'tasks',goal:'goals',note:'notes'}[record.type];if(!key)return;if(state[key].some(x=>x.id===record.item.id)){showToast('این مورد از قبل وجود دارد');return;}if(!v7commit(()=>{const item=record.item;if(record.type==='task'&&item.completed)item.restoredAt=Date.now();state[key].splice(Math.min(record.index||0,state[key].length),0,item);state.trash=state.trash.filter(x=>x.id!==id);} ))return;v7refresh();if(!quiet)showToast('مورد بازیابی شد');}
 function purgeTrash(id){if(!confirm('این مورد برای همیشه پاک شود؟ این کار قابل بازگشت نیست.'))return;if(v7commit(()=>{state.trash=(state.trash||[]).filter(x=>x.id!==id);})){renderTrash();showToast('برای همیشه حذف شد');}}
 deleteTask=function(id){const tid=trashRecord('task',id);if(!tid)return;playFeedback('remove');v7refresh();showToast('تسک به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);};
-deleteGoal=function(id){if(!confirm('هدف به سطل زباله منتقل شود؟'))return;const tid=trashRecord('goal',id);if(tid){v7refresh();playFeedback('remove');showToast('هدف به سطل زباله منتقل شد');}};
-deleteCurrentNote=function(){if(!currentNoteId){showToast('یادداشتی انتخاب نشده');return;}if(noteDirty&&!confirm('تغییرات ذخیره‌نشده کنار گذاشته می‌شوند. ادامه می‌دهی؟'))return;if(!confirm('یادداشت به سطل زباله منتقل شود؟'))return;const tid=trashRecord('note',currentNoteId);if(!tid)return;currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteFolder').value='';getElement('noteEditor').innerHTML='';v7refresh();showToast('یادداشت به سطل زباله منتقل شد');};
+deleteGoal=function(id){if(!confirm('هدف به سطل زباله منتقل شود؟'))return;const tid=trashRecord('goal',id);if(tid){v7refresh();playFeedback('remove');showToast('هدف به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);}};
+deleteCurrentNote=function(){if(!currentNoteId){showToast('یادداشتی انتخاب نشده');return;}if(noteDirty&&!confirm('تغییرات ذخیره‌نشده کنار گذاشته می‌شوند. ادامه می‌دهی؟'))return;if(!confirm('یادداشت به سطل زباله منتقل شود؟'))return;const tid=trashRecord('note',currentNoteId);if(!tid)return;currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteFolder').value='';getElement('noteEditor').innerHTML='';v7refresh();showToast('یادداشت به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);};
 function renderTrash(){const box=getElement('trashList');if(!box)return;box.innerHTML='';const rows=state.trash||[];if(!rows.length){box.innerHTML='<div class="empty">سطل زباله خالی است.</div>';return;}rows.forEach(r=>{const row=document.createElement('div');row.className='trash-row';const txt=document.createElement('div');const title=document.createElement('strong');title.textContent=r.item?.title||'بدون عنوان';const sub=document.createElement('div');sub.className='card-sub';sub.textContent=({task:'تسک',goal:'هدف',note:'یادداشت'}[r.type]||'مورد')+' • '+(r.deletedAt?new Date(r.deletedAt).toLocaleDateString('fa-IR'):'');txt.append(title,sub);const actions=document.createElement('div');actions.className='v7-actions';const restore=document.createElement('button');restore.className='btn btn-ghost';restore.textContent='بازیابی';restore.onclick=()=>restoreTrash(r.id);const purge=document.createElement('button');purge.className='btn btn-ghost';purge.textContent='حذف دائمی';purge.onclick=()=>purgeTrash(r.id);actions.append(restore,purge);row.append(txt,actions);box.appendChild(row);});}
 addGoal=function(){const inp=getElement('goalTitle'),title=inp.value.trim(),period=getElement('goalPeriod').value;if(!title){showToast('برای هدف عنوان بنویس');return;}const {start,end}=goalBounds(period);if(!v7commit(()=>{state.goals ||= [];state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});}))return;inp.value='';renderGoals();playFeedback('save');showToast('هدف اضافه شد');};
 toggleGoal=function(id){const goal=(state.goals||[]).find(g=>g.id===id);if(!goal)return;const complete=!goalIsComplete(goal);if(!v7commit(()=>goal.completed=complete))return;playFeedback(complete?'check':'undo');renderGoals();showToast(complete?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');};

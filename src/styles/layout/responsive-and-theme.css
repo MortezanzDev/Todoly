@@ -318,7 +318,7 @@
 }
 @media (max-width: 640px) {
   .modal { max-height: min(92dvh, 92vh); overscroll-behavior: contain; }
-  .task-actions .icon-act { min-width: 44px; min-height: 44px; }
+  .task-actions .icon-act { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 }
 
 /* Compact calendar on touch-sized screens; its agenda retains full task titles. */
@@ -339,11 +339,7 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mobile-bottom-nav { background: color-mix(in srgb, var(--card) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
-}
-@media (max-width: 640px) {
-  .task-card:not(.trash-card):not(.projected-task) { display: grid; grid-template-columns: 22px minmax(0, 1fr); }
-  .task-card:not(.trash-card):not(.projected-task) .task-actions { grid-column: 2; flex-direction: row; justify-content: flex-start; flex-wrap: wrap; }
+  .mobile-bottom-nav { background: color-mix(in srgb, var(--card) 46%, transparent); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
 }
 
 .calendar-agenda-row, .calendar-outside-row { display: flex; align-items: center; gap: 6px; min-width: 0; }

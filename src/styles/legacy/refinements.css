@@ -114,7 +114,7 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 #toastMsg{@apply leading-[1.6];@apply min-w-0;overflow-wrap:anywhere;@apply flex-1}
 .toast-action{font-family:inherit;@apply py-[7px] px-[10px];@apply rounded-[9px];color:var(--accent-ink,#08090b)}
 :root[data-appearance="light"] .toast{box-shadow:0 14px 34px rgba(30,45,35,.16)}
-@media(max-width:640px){.toast{@apply left-[12px];@apply right-[12px];bottom:calc(14px + env(safe-area-inset-bottom));@apply max-w-none}}
+@media(max-width:640px){.toast{@apply left-[12px];@apply right-[12px];top:calc(12px + env(safe-area-inset-top));bottom:auto;@apply max-w-none;transform:translateY(-18px) scale(.98)}.toast.show{transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 .close-sidebar-btn svg, .jalali-nav-btn svg { @apply w-[18px]; @apply h-[18px]; }
 .draft-item button svg, .search-result-star svg { @apply w-[15px]; @apply h-[15px]; }
@@ -123,3 +123,18 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 .pomo-picker-button[aria-expanded="true"] svg[data-icon="arrow-down-02"] { transform: rotate(180deg); }
 
 #alignRecurrenceDate[hidden] { display: none; }
+
+.toast { overflow: hidden; --toast-tone: var(--accent); }
+.toast[data-variant="success"] { --toast-tone: #37c88b; }
+.toast[data-variant="warning"] { --toast-tone: #e5a93e; }
+.toast[data-variant="error"] { --toast-tone: #ed6b70; }
+.toast-mark { color: var(--toast-tone); background: color-mix(in srgb, var(--toast-tone) 15%, transparent); }
+.toast-close { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--text-muted, #969da8); cursor: pointer; }
+.toast-close span { display: inline-flex; transform: rotate(45deg); }
+.toast-close svg { width: 23px; height: 23px; }
+.toast-close:hover { color: var(--text); }
+.toast-close:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+.toast-track { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: color-mix(in srgb, var(--toast-tone) 18%, transparent); }
+.toast-progress { height: 100%; width: 100%; background: var(--toast-tone); transform-origin: right; }
+@keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media(prefers-reduced-motion:reduce) { .toast-progress { animation: none !important; } }

@@ -163,3 +163,8 @@
     .pomo-history-item:hover { @apply border-ui-border-strong; }
     .pomo-history-title { @apply min-w-0; @apply overflow-hidden; @apply text-ellipsis; @apply whitespace-nowrap; }
     .pomo-history-min { @apply text-ui-accent-light; @apply font-semibold; @apply shrink-0; }
+
+/* The title remains a real keyboard-accessible edit control. */
+.task-edit-trigger { padding: 0; border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }
+.task-edit-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.task-card:not(.trash-card):not(.projected-task) { cursor: pointer; }
