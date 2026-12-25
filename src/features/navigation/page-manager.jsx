@@ -45,6 +45,7 @@ export function createPageManager(outlet) {
   return {
     getElement: (id) => document.getElementById(id),
     current: () => current,
+    subscribe: controller.subscribe,
     isActive: (name) => current === name,
     activate(name) {
       if (!names.includes(name)) return false;

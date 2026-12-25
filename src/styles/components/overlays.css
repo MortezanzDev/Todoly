@@ -70,8 +70,10 @@
       @apply bg-ui-surface; @apply text-ui-secondary; @apply cursor-pointer; @apply grid; @apply place-items-center;
       transition: var(--ease);
     }
+    .jalali-nav-icon { display: flex; align-items: center; justify-content: center; line-height: 0; }
+    .jalali-nav-icon svg { display: block; }
     .jalali-nav-btn:hover { @apply border-ui-accent; @apply text-ui-accent-light; }
-    .jalali-weekdays { @apply grid; grid-template-columns: repeat(7,1fr); @apply text-center; @apply text-[length:0.7rem]; @apply text-ui-muted; @apply mb-[6px]; }
+    .jalali-weekdays { @apply grid; grid-template-columns: repeat(7,1fr); gap: 4px; @apply text-center; @apply text-[length:0.7rem]; @apply text-ui-muted; @apply mb-[6px]; }
     .jalali-days { @apply grid; grid-template-columns: repeat(7,1fr); @apply gap-[4px]; }
     .jalali-day {
       @apply h-[32px]; @apply rounded-[8px]; @apply border border-solid border-transparent;
@@ -81,7 +83,7 @@
     .jalali-day:hover:not(.empty) { @apply bg-ui-hover; }
     .jalali-day.empty { @apply cursor-default; @apply opacity-[0]; }
     .jalali-day.today { @apply border-ui-accent; @apply text-ui-accent-light; @apply font-bold; }
-    .jalali-day.selected { @apply bg-ui-accent; @apply text-[#08090b]; @apply font-bold; }
+    .jalali-day.selected, .jalali-day.selected:hover:not(.empty), .jalali-day.selected:focus-visible { background-color: var(--accent); color: var(--accent-ink, #08090b); @apply font-bold; }
     .jalali-quick { @apply flex; @apply gap-[6px]; @apply mt-[12px]; @apply pt-[10px]; border-top: 1px solid var(--border); @apply flex-wrap; }
     .jalali-quick button {
       @apply flex-1; @apply min-w-[62px]; @apply p-[6px]; @apply rounded-[8px]; @apply border border-solid border-ui-border;
