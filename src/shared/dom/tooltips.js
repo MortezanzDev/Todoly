@@ -65,10 +65,12 @@ export function setupTooltips() {
     if (event.pointerType === 'touch') return;
     const target = event.target.closest?.('[data-tooltip], [title]');
     if (!target || target === active) return;
+    // Keyboard focus takes precedence over incidental pointer movement on resize.
+    if (active && active === document.activeElement) return;
     convert(target); show(target, true);
   });
   document.addEventListener('pointerout', event => {
-    if (active && (event.target === active || active.contains(event.target)) && !active.contains(event.relatedTarget)) hide();
+    if (active && active !== document.activeElement && (event.target === active || active.contains(event.target)) && !active.contains(event.relatedTarget)) hide();
   });
   document.addEventListener('focusin', event => {
     if (lastPointerWasTouch) return;
@@ -77,8 +79,15 @@ export function setupTooltips() {
   });
   document.addEventListener('focusout', event => { if (active === event.target) hide(); });
   document.addEventListener('keydown', event => { if(event.key === 'Escape') hide(); else if(event.key === 'Tab') lastPointerWasTouch = false; });
-  document.addEventListener('scroll', hide, true);
-  window.addEventListener('resize', hide);
+  function refreshFocusedTooltip() {
+    if (active && active === document.activeElement) {
+      const box = active.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth) { show(active, false); return; }
+    }
+    hide();
+  }
+  document.addEventListener('scroll', refreshFocusedTooltip, true);
+  window.addEventListener('resize', refreshFocusedTooltip);
   window.addEventListener('todoly:viewchange', hide);
   return () => { observer.disconnect(); hide(); tip.remove(); };
 }
