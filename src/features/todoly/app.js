@@ -1,4 +1,7 @@
 import { requestConfirmation } from '../../shared/dom/confirmation.js';
+import { STORAGE_KEY, POMO_KEY, createCleanState, loadState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
+import { safeNoteHTML } from '../notes/sanitize.js';
+import { activateRecurringTasks } from '../recurrence/activate.js';
 import { createRoutines } from '../routines/index.js';
 import { createCalendar } from '../calendar/index.js';
 import { createTaskSearch } from '../search/index.js';
@@ -22,64 +25,9 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   const { calNavMonth, calGoToday, renderCalendar } = createCalendar({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal, playFeedback });
   const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine, routineDraftDirty, discardRoutineDraft } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons: ICONS, requestConfirmation });
 
-  // ---------- Storage ----------
-  const STORAGE_KEY = 'taskbit_v3_clean';
-  const POMO_KEY = 'taskbit_pomo_v3';
-
-  function createCleanState() {
-    return {
-      version: 3,
-      tasks: [],
-      archivedTasks: [],
-      routines: [],
-      notes: [], goals: [], streakPauses: [], trash: [],
-      activityLog: {},
-      dailyHistory: {},
-      pomodoroLogs: [],
-      settings: { userName: 'کاربر', userHandle: '@user', dailyGoal: 5 }
-    };
-  }
-
-  let goalMigrationStorageFailed=false;
-  function removeRetiredGoalFields(data) {
-    let changed=false;
-    const goals=Array.isArray(data?.goals)?data.goals:[];
-    const trash=Array.isArray(data?.trash)?data.trash.filter(r=>r&&r.type==='goal').map(r=>r.item):[];
-    for(const goal of goals.concat(trash)) {
-      if(!goal || typeof goal!=='object') continue;
-      for(const key of ['notes','paused']) if(Object.prototype.hasOwnProperty.call(goal,key)){delete goal[key];changed=true;}
-    }
-    return changed;
-  }
-
-  let state = loadState();
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        const clean = createCleanState();
-        removeRetiredGoalFields(clean);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
-        return clean;
-      }
-      const parsed = JSON.parse(raw);
-      if (!parsed.dailyHistory) parsed.dailyHistory = {};
-      if (!parsed.pomodoroLogs) parsed.pomodoroLogs = [];
-      if (!parsed.activityLog) parsed.activityLog = {};
-      if (!parsed.archivedTasks) parsed.archivedTasks = [];
-      if (!parsed.routines) parsed.routines = [];
-      if (!Array.isArray(parsed.notes)) parsed.notes = [];
-      if (!Array.isArray(parsed.goals)) parsed.goals = [];
-      if (!Array.isArray(parsed.streakPauses)) parsed.streakPauses = [];
-      if (!Array.isArray(parsed.trash)) parsed.trash = [];
-      if (!parsed.settings) parsed.settings = { userName: 'کاربر', userHandle: '@user', dailyGoal: 5 };
-      if(removeRetiredGoalFields(parsed)){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(parsed));}catch(e){goalMigrationStorageFailed=true;}}
-      return parsed;
-    } catch (e) {
-      return createCleanState();
-    }
-  }
+  // State keeps the existing browser-storage format during the migration.
+  const loadedState = loadState(localStorage);
+  let state = loadedState.state;
 
   function persist(silent = false) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { showToast('حافظه مرورگر پر است؛ تغییرات ذخیره نشدند'); return false; }
@@ -151,53 +99,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
 
   // ---------- Recurring Engine ----------
   function ensureRecurringTasksActive() {
-    const today = todayISO();
-    let changed = false;
-    const seriesMap = new Map();
-    state.tasks.forEach(t => {
-      if (t.recurrence && t.recurrence !== 'none') {
-        const key = t.seriesId || (t.title + '|' + t.recurrence);
-        if (!seriesMap.has(key)) seriesMap.set(key, []);
-        seriesMap.get(key).push(t);
-      }
-    });
-
-    seriesMap.forEach((list, key) => {
-      const active = list.find(t => !t.completed);
-      // An unfinished instance remains overdue; never overwrite a manual reschedule.
-      if (active) return;
-      const latestCompleted = list.filter(t => t.completed).sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))[0];
-      if (!latestCompleted) return;
-      const compDate = latestCompleted.completedDate || (latestCompleted.completedAt ? new Date(latestCompleted.completedAt).toISOString().split('T')[0] : today);
-      if (compDate >= today) return;
-
-      const schedule = latestCompleted.seriesTemplate || latestCompleted;
-      const nextScheduled = getNextDateAfterTask(latestCompleted.seriesTemplate?.scheduledDate || compDate, schedule);
-      if (schedule.recurrenceEnd && nextScheduled > schedule.recurrenceEnd) return;
-      if (schedule.recurrenceEnd && today > schedule.recurrenceEnd) return;
-      if (today < nextScheduled) return;
-
-      state.tasks.unshift({
-        id: 't_' + Date.now() + Math.random().toString(36).slice(2, 5),
-        seriesId: key,
-        title: schedule.title,
-        desc: schedule.desc || '',
-        category: schedule.category || 'کار',
-        priority: schedule.priority || 'med',
-        dueDate: nextScheduled,
-        recurrence: schedule.recurrence,
-        recurrenceDays: schedule.recurrenceDays || null,
-        recurrenceInterval: schedule.recurrenceInterval || null,
-        recurrenceEnd: schedule.recurrenceEnd || null,
-        completed: false, completedAt: null, completedDate: null,
-        starred: schedule.starred || false,
-        createdAt: Date.now(),
-        subtasks: (schedule.subtasks || []).map(s => ({ ...s, id: 's_' + Math.random().toString(36).slice(2,6), done: false }))
-      });
-      changed = true;
-    });
-
-    if (changed) persist(true);
+    if (activateRecurringTasks(state, todayISO())) persist(true);
   }
 
   let lastCheckedDay = todayISO();
@@ -1356,17 +1258,8 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
           requestConfirmation('بازیابی فایل همه داده‌های فعلی این مرورگر را جایگزین می‌کند. ابتدا بکاپ بگیر. ادامه می‌دهی؟', () => {
           const previousState = state;
           state = parsed;
-          if (!Array.isArray(state.notes)) state.notes = [];
-          if (!Array.isArray(state.goals)) state.goals = [];
-          if (!Array.isArray(state.streakPauses)) state.streakPauses = [];
-          if (!Array.isArray(state.trash)) state.trash = [];
+          normalizeState(state);
           removeRetiredGoalFields(state);
-          if (!state.dailyHistory) state.dailyHistory = {};
-          if (!state.pomodoroLogs) state.pomodoroLogs = [];
-          if (!state.activityLog) state.activityLog = {};
-          if (!state.archivedTasks) state.archivedTasks = [];
-          if (!state.routines) state.routines = [];
-          if (!state.settings) state.settings = { userName: 'کاربر', userHandle: '@user', dailyGoal: 5 };
           if (!persist(true)) { state=previousState; event.target.value=''; return; }
           currentNoteId=null; noteDirty=false; getElement('noteTitle').value=''; getElement('noteFolder').value=''; getElement('noteEditor').innerHTML='';
           syncSettingsInputs();
@@ -1461,31 +1354,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
 
   let currentNoteId=null, noteDirty=false;
-  function safeNoteHTML(html) {
-    const template=document.createElement('template');template.innerHTML=String(html||'');
-    // Tiptap serializes task state on the list item, sometimes without an input.
-    // Recreate the old editor's checkbox before removing editor-specific attributes.
-    template.content.querySelectorAll('li[data-type="taskItem"]').forEach(item=>{
-      let box=item.querySelector(':scope > label > input[type="checkbox"], :scope > input[type="checkbox"]');
-      if(!box){box=document.createElement('input');box.type='checkbox';item.prepend(box);}
-      box.toggleAttribute('checked',item.getAttribute('data-checked')==='true');
-    });
-    const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','H5','H6','PRE','CODE','HR','A']);
-    function clean(node) {
-      for(const child of Array.from(node.childNodes)) {
-        if(child.nodeType===Node.TEXT_NODE) continue;
-        if(child.nodeType!==Node.ELEMENT_NODE) { child.remove(); continue; }
-        if(['SCRIPT','STYLE','IFRAME','OBJECT','IMG','SVG','VIDEO','AUDIO'].includes(child.tagName)) {child.remove();continue;}
-        if(child.tagName==='INPUT') { if((child.getAttribute('type')||'').toLowerCase()!=='checkbox'){child.remove();continue;} const checked=child.hasAttribute('checked'); Array.from(child.attributes).forEach(a=>child.removeAttribute(a.name));child.setAttribute('type','checkbox');child.setAttribute('contenteditable','false');child.setAttribute('class','goal-check note-check');if(checked)child.setAttribute('checked','');continue; }
-        clean(child);
-        if(!allowed.has(child.tagName)) { child.replaceWith(...child.childNodes);continue; }
-        const href=child.tagName==='A'?child.getAttribute('href'):null;
-        Array.from(child.attributes).forEach(a=>child.removeAttribute(a.name));
-        if(child.tagName==='A' && href && /^(https?:|mailto:)/i.test(href)) {child.setAttribute('href',href);child.setAttribute('rel','noopener noreferrer');child.setAttribute('target','_blank');}
-      }
-    }
-    clean(template.content);return template.innerHTML;
-  }
   function pasteNote(e) {e.preventDefault();const html=e.clipboardData.getData('text/html');const text=e.clipboardData.getData('text/plain');if(html) document.execCommand('insertHTML',false,safeNoteHTML(html));else document.execCommand('insertText',false,text); noteDirty=true;}
   function noteFormat(command) {getElement('noteEditor').focus();document.execCommand(command,false,null);noteDirty=true;}
   function renderNotes() {
@@ -1747,5 +1615,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   updatePomoUI();
   renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
   tdInitSelects();
-  if(goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
+  if(loadedState.goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
 }
