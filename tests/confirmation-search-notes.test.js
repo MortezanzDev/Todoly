@@ -61,7 +61,7 @@ test('responsive search, app confirmation and Tiptap checklist migration', { tim
     assert.match(saved.content, /خرید شیر/);
     await page.evaluate(() => window.switchView('settings'));
     assert.equal(await page.locator('#manualColor').count(), 0);
-    assert.equal(await page.locator('button[onclick="pickRandomTheme()"]').count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'رنگ تصادفی' }).count(), 1);
     assert.deepEqual(dialogs, []);
     assert.deepEqual(errors, []);
   } finally { await browser?.close(); server.kill('SIGTERM'); }

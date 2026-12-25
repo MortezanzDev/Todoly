@@ -1,9 +1,6 @@
 import React from 'react';
-import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
 
-// The rest of Settings is still managed by the legacy app. Keep this island
-// mounted when its route is detached so the same file input keeps working.
+// Kept mounted when the settings route is detached.
 export function BackupPanel({ onExport, onImport, onReset }) {
   return <>
     <div className="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
@@ -21,12 +18,4 @@ export function BackupPanel({ onExport, onImport, onReset }) {
       <button className="btn btn-ghost !text-ui-danger !border-[rgba(239,68,68,0.3)]" type="button" onClick={onReset}>حذف کامل داده‌ها</button>
     </div>
   </>;
-}
-
-export function mountBackupPanel(container, actions) {
-  if (!container) throw new Error('Settings backup panel container not found');
-  const root = createRoot(container);
-  // initializeTodoly accesses settings synchronously during boot.
-  flushSync(() => root.render(<BackupPanel {...actions} />));
-  return root;
 }
