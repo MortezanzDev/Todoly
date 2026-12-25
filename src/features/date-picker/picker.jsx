@@ -63,7 +63,7 @@ export function createDatePicker({ getValue, onSelect }) {
   };
 }
 function Arrow({ name }) {
-  return <span dangerouslySetInnerHTML={{ __html: icon(name) }} />;
+  return <span className="jalali-nav-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon(name) }} />;
 }
 function DatePicker({ controller: c }) {
   const s = useSyncExternalStore(c.subscribe, c.snapshot, c.snapshot);

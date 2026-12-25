@@ -11,7 +11,7 @@ export const routes = {
   settings: { hash: '#/settings', title: 'تنظیمات' },
 };
 
-export function startRouter(navigate) {
+export function startRouter(navigate, pages) {
   let syncing = false;
   let current = 'dashboard';
   function renderRoute() {
@@ -28,9 +28,10 @@ export function startRouter(navigate) {
     if (location.hash !== routes[view].hash) history.replaceState(null, '', routes[view].hash);
   }
   window.addEventListener('hashchange', renderRoute);
-  window.addEventListener('todoly:viewchange', ({ detail }) => {
-    if (syncing || !routes[detail.view]) return;
-    current = detail.view;
+  pages.subscribe(() => {
+    const view = pages.current();
+    if (syncing || !routes[view]) return;
+    current = view;
     const nextHash = routes[current].hash;
     if (location.hash !== nextHash) location.hash = nextHash;
     document.title = `${routes[current].title} | Todoly`;

@@ -20,7 +20,7 @@ export function createNotesController({ getState, commit, trashRecord, restoreTr
     reset(); setTimeout(() => getElement('noteTitle')?.focus(),0);
   }
   function save() {
-    const title=draft.title.trim(), content=safeNoteHTML(getElement('noteEditor')?.innerHTML || ''), folder=draft.folder.trim();
+    const title=draft.title.trim(), content=safeNoteHTML(draft.html), folder=draft.folder.trim();
     if (!title) { toast('برای یادداشت عنوان بنویس'); return; }
     const id=draft.id || 'n_'+Date.now()+Math.random().toString(36).slice(2,6);
     if (!commit(() => { const state=getState(); state.notes ||= []; let n=state.notes.find(x=>x.id===id); if(!n){n={id};state.notes.unshift(n);} Object.assign(n,{title,content,folder,updatedAt:Date.now()}); })) return;
