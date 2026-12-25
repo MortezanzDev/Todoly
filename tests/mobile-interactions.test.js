@@ -24,7 +24,7 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
   await page.locator('#taskModal .modal').evaluate(el=>el.scrollTop=el.scrollHeight);
   const modal=await page.locator('#taskModal .modal').boundingBox(), save=await page.locator('#taskModal [type=submit]').boundingBox();
   assert.ok(save.y>=modal.y && save.y+save.height<=modal.y+modal.height+1);
-  page.once('dialog',d=>d.dismiss());await page.locator('#taskModal button[aria-label="بستن"]').click();
+  await page.locator('#taskModal button[aria-label="بستن"]').click();await page.locator('[data-confirm-cancel]').click();
   assert.equal(await page.locator('#taskTitle').inputValue(),'تست محافظت');
   await page.locator('#taskModal form').evaluate(f=>f.requestSubmit());
   assert.ok(await page.evaluate(()=>window.__tones>0));
@@ -37,20 +37,20 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
   assert.match(await page.locator('#toastMsg').innerText(),/ذخیره نشد/);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks.length),1);
   await page.evaluate(()=>{Storage.prototype.setItem=window.__setItem;});
-  page.once('dialog',d=>d.accept());await page.locator('#taskModal button[aria-label="بستن"]').click();
+  await page.locator('#taskModal button[aria-label="بستن"]').click();await page.locator('[data-confirm-accept]').click();
   await page.evaluate(()=>window.switchView('notes'));
   await page.locator('button[onclick="newNote()"]').click();await page.evaluate(()=>window.openFolderForm());await page.locator('#newFolderName').fill('پوشه آزمایشی');
-  page.once('dialog',d=>d.dismiss());await page.locator('#folderModal button[aria-label="بستن"]').click();
+  await page.locator('#folderModal button[aria-label="بستن"]').click();await page.locator('[data-confirm-cancel]').click();
   assert.equal(await page.locator('#folderModal').evaluate(e=>e.classList.contains('open')),true);
   await page.locator('#newFolderForm').evaluate(f=>f.requestSubmit());
-  await page.locator('#noteTitle').fill('یادداشت یک');await page.locator('#noteEditor .tiptap').fill('متن');
+  await page.locator('#noteTitle').fill('یادداشت یک');await page.locator('#noteEditor').fill('متن');
   await page.locator('button[onclick="saveNote()"]').click();
   assert.match(await page.locator('#noteFolderFilter').innerText(),/پوشه آزمایشی.*۱/);
   await page.locator('button[onclick="newNote()"]').click();await page.locator('#noteTitle').fill('یادداشت دو');
   await page.locator('#noteFolder').evaluate(el=>{el.value='پوشه آزمایشی';el.dispatchEvent(new Event('change'));});
   await page.locator('button[onclick="saveNote()"]').click();assert.match(await page.locator('#noteFolderFilter').innerText(),/پوشه آزمایشی.*۲/);
   await page.evaluate(()=>window.switchView('settings'));await page.locator('#setName').fill('تغییر ذخیره نشده');
-  page.once('dialog',d=>d.dismiss());await page.locator('[data-mobile-view="tasks"]').click();assert.equal(await page.locator('#view-settings').isVisible(),true);
+  await page.locator('[data-mobile-view="tasks"]').click();await page.locator('[data-confirm-cancel]').click();assert.equal(await page.locator('#view-settings').isVisible(),true);
   await page.locator('button[onclick="saveSettings()"]').click();assert.match(await page.locator('#toastMsg').innerText(),/تنظیمات ذخیره شد/);
   const err=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(err,false);assert.deepEqual(errors,[]);
  } finally {await browser?.close();server.kill('SIGTERM');}

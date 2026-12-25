@@ -103,8 +103,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#goalTitle').fill('Test goal');
     await page.locator('button[onclick="addGoal()"]').click();
     assert.match(await page.locator('#goalsList').innerText(), /Test goal/);
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#goalsList button[aria-label="حذف هدف"]').click();
+    await page.locator('[data-confirm-accept]').click();
     assert.equal(await page.locator('#toast').getAttribute('data-variant'), 'undo');
     await page.locator('#toastAction').click();
     assert.match(await page.locator('#goalsList').innerText(), /Test goal/);
@@ -129,12 +129,12 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).settings.userName), 'Test user');
     await page.locator('.nav-btn[data-view="notes"]').click();
     await page.locator('#noteTitle').fill('Unsaved note');
-    page.once('dialog', dialog => dialog.dismiss());
     await page.evaluate(() => { location.hash = '#/tasks'; });
+    await page.locator('[data-confirm-cancel]').click();
     await page.waitForTimeout(200);
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-notes');
     assert.equal(new URL(page.url()).hash, '#/notes');
-    await page.locator('#noteEditor .tiptap').fill('Note content');
+    await page.locator('#noteEditor').fill('Note content');
     await page.locator('button[onclick="openFolderForm()"]').click();
     assert.equal(await page.locator('#folderModal').isVisible(), true);
     await page.locator('#newFolderName').fill('Projects');
@@ -149,8 +149,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.waitForSelector('#view-notes.active');
     assert.match(await page.locator('#notesList').innerText(), /Unsaved note/);
     await page.locator('#notesList .note-item').first().click();
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('button[onclick="deleteCurrentNote()"]').click();
+    await page.locator('[data-confirm-accept]').click();
     assert.equal(await page.locator('#toast').getAttribute('data-variant'), 'undo');
     await page.locator('#toastAction').click();
     assert.match(await page.locator('#notesList').innerText(), /Unsaved note/);
@@ -218,11 +218,11 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#mobileQuickAdd').click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
     await page.locator('#taskTitle').fill('Discard me');
-    page.once('dialog', dialog => dialog.dismiss());
     await page.locator('#taskModal button[aria-label="بستن"]').click();
+    await page.locator('[data-confirm-cancel]').click();
     assert.equal(await page.locator('#taskModal').evaluate(el => el.classList.contains('open')), true);
-    page.once('dialog', dialog => dialog.accept());
     await page.locator('#taskModal button[aria-label="بستن"]').click();
+    await page.locator('[data-confirm-accept]').click();
     await page.locator('#taskModal').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#taskModal').isVisible(), false);
     await page.setViewportSize({ width: 320, height: 700 });
