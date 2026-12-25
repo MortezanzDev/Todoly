@@ -208,3 +208,9 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 }
 
 @media(max-width:640px){.cal-cell{min-height:58px}}
+
+/* Tiptap task lists remain aligned with the existing note editor design. */
+.note-editor ul[data-type="taskList"] { list-style: none; padding-inline-start: 0; }
+.note-editor ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 6px; }
+.note-editor ul[data-type="taskList"] li > label { flex: none; }
+.note-editor ul[data-type="taskList"] li > div { flex: 1; min-width: 0; }

@@ -77,11 +77,6 @@ export function initializeTodoly({ pages, shell }) {
 
   function persist(silent = false) {
     if (!appStore.persist().ok) { showToast('حافظه مرورگر پر است؛ تغییرات ذخیره نشدند'); return false; }
-    const el = getElement('savedStatusText');
-    if (el) {
-      const nowTime = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' }).format(new Date());
-      el.textContent = 'ذخیره شد ' + nowTime;
-    }
     if (!silent) showToast('ذخیره شد');
     return true;
   }
@@ -181,7 +176,6 @@ export function initializeTodoly({ pages, shell }) {
     else if (name === 'routines') renderRoutines();
     else if (name === 'trash') renderTrash();
     else if (name === 'settings') { if (enteringSettings) { syncSettingsInputs(); } setAppearance(localStorage.getItem('todoly_appearance_v1') || 'dark'); syncSoundToggle(); }
-    window.dispatchEvent(new CustomEvent('todoly:viewchange', { detail: { view: name } }));
     if (afterNavigate) afterNavigate();
     return true;
   }
@@ -329,49 +323,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&goalStep.snapshot()
   document.addEventListener('focusin', updateVisualViewport);
   document.addEventListener('focusout', () => setTimeout(updateVisualViewport, 100));
   updateVisualViewport();
-  Object.assign(window, {
-    clearPickerTarget,
-    closeGoalStepModal,
-    closeFolderModal,
-    closeJalaliPicker,
-    closeProfileModal,
-    closeSearchModal,
-    closeSidebar,
-    closeTaskModal,
-    deleteTask,
-    emptyTrash,
-    exportJSON,
-    importJSON,
-    jalaliNav,
-    newNote,
-    openFolderForm,
-    openGoalStepModal,
-    openJalaliPicker,
-    openProfileModal,
-    openSearchModal,
-    openSidebar,
-    openTaskModal,
-    pickRandomTheme,
-    postponeTask,
-    renderNotes,
-    resetAdvFilters,
-    resetAll,
-    resetThemeToOrange,
-    saveGoalStep,
-    saveProfileModal,
-    saveSettings,
-    setAppearance,
-    setDueFromPicker,
-    setSoundEnabled,
-    switchView,
-    toggleComplete,
-    toggleSidebarCollapse,
-    toggleStar,
-    toggleStreakPause,
-    toggleSub,
-    todayISO,
-    offsetISO,
-  });
+  // Compatibility hooks for the browser integration tests; app controls use React callbacks.
+  Object.assign(window, { switchView, openTaskModal, closeJalaliPicker, openFolderForm,
+    openSearchModal, closeSearchModal, offsetISO });
   // ---------- Boot ----------
   initTheme();
   initAppearance();
