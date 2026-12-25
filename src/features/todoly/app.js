@@ -392,7 +392,7 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
     const todayDone = getDayCount(todayISO());
     const left = Math.max(0, goal - todayDone);
     getElement('heroSubtitle').innerHTML = left > 0
-      ? `<strong style="color:var(--accent-2)">${fa(left)}</strong> تسک دیگر تا رسیدن به هدف روزانه مانده.`
+      ? `<strong class="!text-ui-accent-light">${fa(left)}</strong> تسک دیگر تا رسیدن به هدف روزانه مانده.`
       : `هدف امروز تکمیل شد! عالی بود 🎉`;
 
     renderGoalRing(todayDone, goal);
@@ -927,7 +927,7 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
     box.innerHTML = draftSubs.map((s, i) => `
       <div class="draft-item">
         <span>• ${escapeHtml(s.title)}</span>
-        <button type="button" style="background:none;border:none;color:var(--red);cursor:pointer;" onclick="removeDraftSub(${i})" aria-label="حذف زیرتسک">${ICONS.trash}</button>
+        <button type="button" class="!bg-transparent !bg-none !border-0 !border-none !text-ui-danger !cursor-pointer" onclick="removeDraftSub(${i})" aria-label="حذف زیرتسک">${ICONS.trash}</button>
       </div>`).join('');
   }
 
@@ -1094,8 +1094,8 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
       return `
         <div class="history-day">
           <div>
-            <div style="font-weight:600;">${formatPersianFullDate(dateStr)}</div>
-            <div style="font-size:0.76rem;color:var(--text-2);margin-top:2px;">${escapeHtml(items.map(x => x.title).join(' • '))}</div>
+            <div class="!font-semibold">${formatPersianFullDate(dateStr)}</div>
+            <div class="!text-[0.76rem] !text-ui-secondary !mt-[2px]">${escapeHtml(items.map(x => x.title).join(' • '))}</div>
           </div>
           <span class="tag tag-repeat">${fa(items.length)} فعالیت</span>
         </div>`;
@@ -1114,8 +1114,8 @@ const ICONS = { check: icon('tick-circle'), star: icon('star'), edit: icon('edit
     box.innerHTML = arch.slice().sort((a,b) => (b.completedAt || 0) - (a.completedAt || 0)).slice(0, 30).map(t => `
       <div class="history-day">
         <div>
-          <div style="font-weight:600;">${escapeHtml(t.title)}</div>
-          <div style="font-size:0.74rem;color:var(--text-2);">${t.completedDate ? formatPersianFullDate(t.completedDate) : ''} • ${escapeHtml(t.category || 'کار')}</div>
+          <div class="!font-semibold">${escapeHtml(t.title)}</div>
+          <div class="!text-[0.74rem] !text-ui-secondary">${t.completedDate ? formatPersianFullDate(t.completedDate) : ''} • ${escapeHtml(t.category || 'کار')}</div>
         </div>
         <span class="tag tag-cat">آرشیو</span>
       </div>`).join('');
@@ -1546,7 +1546,7 @@ function tdSync(s){const e=tdSelects.get(s);if(!e)return;const o=s.selectedOptio
 function tdSyncAll(){tdSelects.forEach((_,s)=>tdSync(s));}
 function tdClose(focus=false){if(!tdOpen)return;const b=tdOpen.button;tdOpen=null;tdList.hidden=true;b.setAttribute('aria-expanded','false');if(focus&&b.isConnected)b.focus();}
 function tdShow(s,focus=false){const e=tdSelects.get(s);if(!e||s.disabled)return;tdClose();tdOpen=e;tdList.replaceChildren();tdList.setAttribute('aria-label',e.button.getAttribute('aria-label'));[...s.options].forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='pomo-option';b.setAttribute('role','option');b.setAttribute('aria-selected',String(o.selected));b.disabled=o.disabled;const span=document.createElement('span');span.textContent=tdText(s,o);if(tdPrivate(s,o))span.className='private-detail';b.append(span);if(o.selected){const mark=document.createElement('span');mark.className='pomo-option-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';b.append(mark);}b.onclick=()=>{s.selectedIndex=i;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));tdSyncAll();tdClose(true);};b.onkeydown=ev=>{const a=[...tdList.querySelectorAll('[role=option]:not(:disabled)')],idx=a.indexOf(b);if(['ArrowDown','ArrowUp','Home','End'].includes(ev.key)){ev.preventDefault();a[ev.key==='Home'?0:ev.key==='End'?a.length-1:(idx+(ev.key==='ArrowDown'?1:-1)+a.length)%a.length]?.focus();}else if(ev.key==='Escape'){ev.preventDefault();tdClose(true);}else if(ev.key==='Tab')tdClose();};tdList.append(b);});tdList.hidden=false;e.button.setAttribute('aria-expanded','true');const r=e.button.getBoundingClientRect(),below=innerHeight-r.bottom-12,above=r.top-12,openBelow=below>=Math.min(220,above);tdList.style.left=Math.max(8,Math.min(innerWidth-r.width-8,r.left))+'px';tdList.style.width=Math.min(r.width,innerWidth-16)+'px';tdList.style.maxHeight=Math.max(90,Math.min(240,(openBelow?below:above)-6))+'px';tdList.style.top=openBelow?(r.bottom+6)+'px':'auto';tdList.style.bottom=openBelow?'auto':(innerHeight-r.top+6)+'px';if(focus)(tdList.querySelector('[aria-selected=true]:not(:disabled)')||tdList.querySelector('[role=option]:not(:disabled)'))?.focus();}
-function tdInitSelects(){document.querySelectorAll('select:not(#pomoTaskSelect)').forEach(s=>{const wrap=document.createElement('div');wrap.className='td-select'+(s.classList.contains('hm-year-select')?' td-year':'');const b=document.createElement('button');b.type='button';b.className='pomo-picker-button td-select-button';b.setAttribute('role','combobox');b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-controls','tdSelectList');b.setAttribute('aria-expanded','false');const assoc=(s.id&&document.querySelector('label[for="'+s.id+'"]'))||s.closest('.field')?.querySelector('label');b.setAttribute('aria-label',s.getAttribute('aria-label')||assoc?.textContent||s.title||'انتخاب');const label=document.createElement('span');b.append(label);b.insertAdjacentHTML('beforeend',''+icon('arrow-down-01')+'');s.before(wrap);wrap.append(s,b);s.hidden=true;const entry={button:b,label,wrap};tdSelects.set(s,entry);const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');Object.defineProperty(s,'value',{configurable:true,get(){return desc.get.call(this)},set(v){desc.set.call(this,v);queueMicrotask(()=>tdSync(this));}});b.onclick=()=>tdOpen===entry?tdClose():tdShow(s);b.onkeydown=ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();tdShow(s,true);}};if(assoc)assoc.addEventListener('click',ev=>{ev.preventDefault();b.focus();});s.addEventListener('change',tdSyncAll);new MutationObserver(()=>tdSync(s)).observe(s,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled','selected']});tdSync(s);});}
+function tdInitSelects(){document.querySelectorAll('select:not(#pomoTaskSelect)').forEach(s=>{const wrap=document.createElement('div');wrap.className='td-select'+(s.classList.contains('hm-year-select')?' td-year':'');const b=document.createElement('button');b.type='button';b.className='pomo-picker-button td-select-button';b.setAttribute('role','combobox');b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-controls','tdSelectList');b.setAttribute('aria-expanded','false');const assoc=(s.id&&document.querySelector('label[for="'+s.id+'"]'))||s.closest('.field')?.querySelector('label');b.setAttribute('aria-label',s.getAttribute('aria-label')||assoc?.textContent||s.title||'انتخاب');const label=document.createElement('span');b.append(label);b.insertAdjacentHTML('beforeend',''+icon('arrow-down-02')+'');s.before(wrap);wrap.append(s,b);s.hidden=true;const entry={button:b,label,wrap};tdSelects.set(s,entry);const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');Object.defineProperty(s,'value',{configurable:true,get(){return desc.get.call(this)},set(v){desc.set.call(this,v);queueMicrotask(()=>tdSync(this));}});b.onclick=()=>tdOpen===entry?tdClose():tdShow(s);b.onkeydown=ev=>{if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();tdShow(s,true);}};if(assoc)assoc.addEventListener('click',ev=>{ev.preventDefault();b.focus();});s.addEventListener('change',tdSyncAll);new MutationObserver(()=>tdSync(s)).observe(s,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled','selected']});tdSync(s);});}
 document.addEventListener('pointerdown',ev=>{if(tdOpen&&!tdList.contains(ev.target)&&!tdOpen.wrap.contains(ev.target))tdClose();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&tdOpen){ev.stopPropagation();tdClose(true);}},true);
 document.addEventListener('scroll',ev=>{if(tdOpen&&!tdList.contains(ev.target))tdClose();},true);window.addEventListener('resize',()=>tdClose());

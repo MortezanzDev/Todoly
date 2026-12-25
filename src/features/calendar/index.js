@@ -75,7 +75,7 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
     const lastMonthISO = jalaliToISO(calYear, calMonth, len);
     const outside = getState().tasks.filter(t => (t.dueDate || today) < firstMonthISO || (t.dueDate || today) > lastMonthISO);
     if (outside.length === 0) {
-      box.innerHTML = '<span style="font-size:0.76rem;color:var(--text-3);">تسک خارج از این ماه وجود ندارد.</span>';
+      box.innerHTML = '<span class="!text-[0.76rem] !text-ui-muted">تسک خارج از این ماه وجود ندارد.</span>';
     } else {
       outside.slice(0, 40).forEach(t => {
         const pill = document.createElement('div');

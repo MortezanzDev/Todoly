@@ -28,23 +28,23 @@
             <div class="card-head">
               <div class="card-title">پشتیبان‌گیری واقعی (JSON)</div>
             </div>
-            <p style="font-size:0.8rem;color:var(--text-2);margin-bottom:14px;">
+            <p class="!text-[0.8rem] !text-ui-secondary !mb-[14px]">
               اطلاعات شما در <code>localStorage</code> مرورگر ذخیره می‌شود و با بستن مرورگر پاک نمی‌شود.
             </p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="!flex !gap-[8px] !flex-wrap">
               <button class="btn btn-primary" onclick="exportJSON()">دانلود فایل پشتیبان</button>
-              <label class="btn btn-ghost" style="cursor:pointer;">
+              <label class="btn btn-ghost !cursor-pointer">
                 بازیابی از فایل
                 <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
               </label>
-              <button class="btn btn-ghost" style="color:var(--red);border-color:rgba(239,68,68,0.3);" onclick="resetAll()">حذف کامل داده‌ها</button>
+              <button class="btn btn-ghost !text-ui-danger !border-[rgba(239,68,68,0.3)]" onclick="resetAll()">حذف کامل داده‌ها</button>
             </div>
           </div>
         </div>
 
         <!-- Appearance -->
-        <div class="card" style="margin-top:14px;">
-          <div class="card-head"><div><div class="card-title">رنگ و ظاهر</div><div class="card-sub" style="margin-top:4px;">ظاهر برنامه را مطابق سلیقه‌ات تنظیم کن.</div></div></div>
+        <div class="card !mt-[14px]">
+          <div class="card-head"><div><div class="card-title">رنگ و ظاهر</div><div class="card-sub !mt-[4px]">ظاهر برنامه را مطابق سلیقه‌ات تنظیم کن.</div></div></div>
           <div class="appearance-compact">
             <div class="appearance-controls">
               <button class="btn btn-primary" onclick="pickRandomTheme()">رنگ تصادفی</button>

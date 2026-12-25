@@ -17,8 +17,8 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     const box = getElement('routineDraftList');
     box.innerHTML = draftRoutineItems.map((it, i) => `
       <div class="draft-item">
-        <span>• ${escapeHtml(it.title)} <small style="color:var(--text-3)">(${escapeHtml(it.category)})</small></span>
-        <button type="button" style="background:none;border:none;color:var(--red);cursor:pointer;" onclick="removeDraftRoutineItem(${i})" aria-label="حذف مورد">${icons.trash}</button>
+        <span>• ${escapeHtml(it.title)} <small class="!text-ui-muted">(${escapeHtml(it.category)})</small></span>
+        <button type="button" class="!bg-transparent !bg-none !border-0 !border-none !text-ui-danger !cursor-pointer" onclick="removeDraftRoutineItem(${i})" aria-label="حذف مورد">${icons.trash}</button>
       </div>`).join('');
   }
   function saveRoutine() {
@@ -41,14 +41,14 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     }
     box.innerHTML = getState().routines.map(r => `
       <div class="routine-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="!flex !justify-between !items-center !gap-[8px] !flex-wrap">
           <strong>${escapeHtml(r.name)}</strong>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <button class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="runRoutine('${r.id}')">اجرا برای امروز</button>
+          <div class="!flex !gap-[6px] !items-center">
+            <button class="btn btn-primary !py-[5px] !px-[10px] !text-[0.76rem]" onclick="runRoutine('${r.id}')">اجرا برای امروز</button>
             <button class="icon-act del" title="حذف روتین" onclick="deleteRoutine('${r.id}')">${icons.trash}</button>
           </div>
         </div>
-        <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+        <div class="!mt-[8px] !flex !flex-col !gap-[4px]">
           ${r.items.map(it => `<div class="routine-item-row"><span>• ${escapeHtml(it.title)}</span><span class="tag tag-cat">${escapeHtml(it.category)}</span></div>`).join('')}
         </div>
       </div>`).join('');

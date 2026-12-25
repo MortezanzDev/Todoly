@@ -33,6 +33,34 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
       assert.equal(await page.locator('.view.active').getAttribute('id'), `view-${route}`);
     }
     await page.locator('#quickAdd').click();
+    const selectButton = page.locator('#taskCat').locator('..').locator('button');
+    assert.equal(await selectButton.locator('svg').getAttribute('data-icon'), 'arrow-down-02');
+    await selectButton.click();
+    assert.equal(await selectButton.getAttribute('aria-expanded'), 'true');
+    await selectButton.click();
+    const repeatButton = page.locator('#taskRepeat').locator('..').locator('button');
+    for (const [option, customVisible, intervalVisible] of [
+      ['روزهای خاص هفته', true, false],
+      ['هر N روز یک‌بار', false, true],
+      ['بدون تکرار (یک‌بار)', false, false],
+    ]) {
+      await repeatButton.click();
+      await page.locator('#tdSelectList [role="option"]').filter({ hasText: option }).click();
+      assert.equal(await page.locator('#customDaysField').isVisible(), customVisible);
+      assert.equal(await page.locator('#intervalField').isVisible(), intervalVisible);
+    }
+    await page.locator('.jalali-trigger').first().click();
+    const previous = page.locator('#jalaliPopover button[aria-label="ماه قبل"]');
+    const next = page.locator('#jalaliPopover button[aria-label="ماه بعد"]');
+    assert.equal(await previous.locator('svg').getAttribute('data-icon'), 'arrow-right-02');
+    assert.equal(await next.locator('svg').getAttribute('data-icon'), 'arrow-left-02');
+    assert.ok((await previous.boundingBox()).x > (await next.boundingBox()).x);
+    const initialMonth = await page.locator('#jalaliMonthTitle').innerText();
+    await previous.click();
+    assert.notEqual(await page.locator('#jalaliMonthTitle').innerText(), initialMonth);
+    await next.click();
+    assert.equal(await page.locator('#jalaliMonthTitle').innerText(), initialMonth);
+    await page.evaluate(() => window.closeJalaliPicker());
     await page.locator('#taskTitle').fill('Build test task');
     await page.locator('#taskModal form').evaluate(form => form.requestSubmit());
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks.length === 1);
@@ -49,6 +77,13 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
     await page.locator('#advSearchInput').fill('Build test');
     assert.match(await page.locator('#advSearchResults').innerText(), /Build test task/);
     await page.evaluate(() => window.closeSearchModal());
+    await page.locator('.nav-btn[data-view="pomodoro"]').click();
+    const picker = page.locator('#pomoPickerButton');
+    assert.equal(await picker.locator('svg').getAttribute('data-icon'), 'arrow-down-02');
+    await picker.click();
+    assert.equal(await picker.getAttribute('aria-expanded'), 'true');
+    assert.equal(await picker.locator('svg').evaluate(el => getComputedStyle(el).transform), 'matrix(-1, 0, 0, -1, 0, 0)');
+    await picker.click();
     await page.locator('.nav-btn[data-view="goals"]').click();
     await page.locator('#goalTitle').fill('Test goal');
     await page.locator('button[onclick="addGoal()"]').click();
@@ -63,6 +98,12 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-today');
     assert.match(await page.locator('#todayTaskList').innerText(), /Routine task/);
     await page.locator('.nav-btn[data-view="settings"]').click();
+    const darkBackground = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    await page.locator('[data-appearance-mode="light"]').click();
+    assert.equal(await page.locator('html').getAttribute('data-appearance'), 'light');
+    assert.notEqual(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), darkBackground);
+    await page.locator('[data-appearance-mode="dark"]').click();
+    assert.equal(await page.locator('html').getAttribute('data-appearance'), 'dark');
     await page.locator('#setName').fill('Test user');
     await page.locator('button[onclick="saveSettings()"]').click();
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).settings.userName), 'Test user');

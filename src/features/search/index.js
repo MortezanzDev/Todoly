@@ -67,12 +67,12 @@ export function createTaskSearch({ getElement, getState, openTaskModal, icons })
       const recLabel = getRecurrenceLabel(t);
       row.innerHTML = `
         <button type="button" class="check-btn ${t.completed ? 'checked' : ''}" aria-label="${t.completed ? 'بازگرداندن تسک به وضعیت انجام‌نشده' : 'تکمیل تسک'}" aria-pressed="${t.completed}" onclick="event.stopPropagation(); toggleComplete('${t.id}')">${icons.check}</button>
-        <div style="flex:1;min-width:0;">
-          <div style="font-size:0.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
-          <div style="font-size:0.7rem;color:var(--text-3);display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+        <div class="!flex-1 !min-w-0">
+          <div class="!text-[0.84rem] !font-semibold !whitespace-nowrap !overflow-hidden !text-ellipsis">${escapeHtml(t.title)}</div>
+          <div class="!text-[0.7rem] !text-ui-muted !flex !gap-[6px] !flex-wrap !mt-[2px]">
             <span>${escapeHtml(t.category)}</span>
             ${t.dueDate ? `<span>${formatPersianDate(t.dueDate)}</span>` : ''}
-            ${recLabel ? `<span style="color:var(--accent-2)">${recLabel}</span>` : ''}
+            ${recLabel ? `<span class="!text-ui-accent-light">${recLabel}</span>` : ''}
           </div>
         </div>
         ${t.starred ? `<span class="search-result-star">${icons.star}</span>` : ''}

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 function iconsaxLinear() {
   const virtualId = 'virtual:todoly-icons';
   const resolvedId = '\0' + virtualId;
-  const names = ['home','task-square','calendar','repeat-arrow','timer','activity','flag','note-text','trash','setting-2','edit','menu','search-normal','eye','eye-slash','add','close-circle','tick-circle','star','sun','moon','monitor','arrow-right-01','arrow-left-01','arrow-down-01','flash','category','document-copy','refresh-circle'];
+  const names = ['home','task-square','calendar','repeat-arrow','timer','activity','flag','note-text','trash','setting-2','edit','menu','search-normal','eye','eye-slash','add','close-circle','tick-circle','star','sun','moon','monitor','arrow-right-02','arrow-left-02','arrow-down-02','flash','category','document-copy','refresh-circle'];
   return {
     name: 'todoly-iconsax-linear',
     resolveId(id) { if (id === virtualId) return resolvedId; },
