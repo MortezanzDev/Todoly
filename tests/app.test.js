@@ -35,14 +35,14 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(manifest.icons[2].purpose, 'maskable');
     assert.equal((await fetch(new URL(appleIcon, base))).headers.get('content-type'), 'image/png');
     for (const icon of manifest.icons) assert.equal((await fetch(new URL(icon.src, new URL(manifestLink, base)))).headers.get('content-type'), 'image/png');
-    assert.equal(await page.locator('#pageOutlet .view').count(), 1);
+    assert.equal(await page.locator('#pageOutlet .view.active').count(), 1);
     assert.equal(await page.locator('.nav-btn[data-view="today"]').count(), 0);
     await page.evaluate(() => { location.hash = '#/today'; });
     await page.waitForSelector('#view-tasks.active');
     assert.equal(new URL(page.url()).hash, '#/tasks');
     for (const route of ['tasks','calendar','routines','pomodoro','activity','goals','notes','trash','settings','dashboard']) {
       await page.locator(`.nav-btn[data-view="${route}"]`).click();
-      assert.equal(await page.locator('#pageOutlet .view').count(), 1);
+      assert.equal(await page.locator('#pageOutlet .view.active').count(), 1);
       assert.equal(await page.locator('.view.active').getAttribute('id'), `view-${route}`);
     }
     assert.equal(await page.locator('#privacyToggle, #quickAdd').count(), 0);
@@ -160,7 +160,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-tasks.active');
-    assert.equal(await page.locator('#pageOutlet .view').count(), 1);
+    assert.equal(await page.locator('#pageOutlet .view.active').count(), 1);
     assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), true);
     assert.equal(await page.locator('[data-mobile-view="tasks"]').getAttribute('aria-current'), 'page');
     assert.deepEqual(await page.locator('.mobile-bottom-nav > button').evaluateAll(nodes => nodes.map(n => n.dataset.mobileView || 'add')), ['dashboard','tasks','add','calendar','settings']);
@@ -252,7 +252,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.locator('#taskExtra summary').click();
     await recPage.locator('#taskDesc').fill('Extra detail');
     await recPage.locator('#subInput').fill('First step');
-    await recPage.locator('button[onclick="addDraftSub()"]').click();
+    await recPage.locator('[data-add-sub]').click();
     await recPage.locator('#taskExtra summary').click();
     await recPage.locator('#taskTitle').fill('Weekly plan');
     await recPage.locator('#taskPrio').locator('..').locator('button').click();
@@ -289,7 +289,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await recPage.locator('#alignRecurrenceDate').isVisible(), true);
     await recPage.locator('#alignRecurrenceDate').click();
     assert.equal(await recPage.locator('#taskDue').inputValue(), '2026-12-27');
-    await recPage.locator('#taskEditScope').evaluate(el => { el.value = 'series'; });
+    await recPage.locator('#taskEditScope').locator('..').locator('button').click();
+    await recPage.locator('#tdSelectList [role=option]').filter({hasText:'این نوبت و سری بعدی'}).click();
     await recPage.locator('#taskModal form').evaluate(form => form.requestSubmit());
     assert.equal(await recPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate), '2026-12-27');
     await recPage.evaluate(() => { const s = JSON.parse(localStorage.getItem('taskbit_v3_clean')); s.tasks[0].completed = true; s.tasks[0].completedDate = '2026-12-20'; s.tasks[0].completedAt = Date.parse('2026-12-20T12:00:00Z'); localStorage.setItem('taskbit_v3_clean', JSON.stringify(s)); });
