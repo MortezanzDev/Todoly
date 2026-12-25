@@ -1,7 +1,7 @@
 import { todayISO } from '../../shared/date/jalali.js';
 import { escapeHtml } from '../../shared/dom/escape-html.js';
 
-export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, icons }) {
+export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons }) {
   // ---------- Routines ----------
   let draftRoutineItems = [];
   function addRoutineItem() {
@@ -25,12 +25,12 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     const name = getElement('routineName').value.trim();
     if (!name || draftRoutineItems.length === 0) { showToast('نام روتین و حداقل یک تسک لازم است'); return; }
     getState().routines.push({ id: 'r_' + Date.now(), name, items: draftRoutineItems.map(x => ({ ...x })) });
+    if (!persist(true)) { getState().routines.pop(); return; }
     draftRoutineItems = [];
     getElement('routineName').value = '';
     renderDraftRoutineItems();
-    persist(true);
     renderRoutines();
-    showToast('روتین ذخیره شد');
+    playFeedback('save'); showToast('روتین ذخیره شد');
   }
   function renderRoutines() {
     const box = getElement('routinesList');
@@ -81,6 +81,8 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     showToast('روتین حذف شد');
   }
 
+  function routineDraftDirty() { return !!(getElement('routineName').value.trim() || getElement('routineItemTitle').value.trim() || draftRoutineItems.length); }
+  function discardRoutineDraft() { draftRoutineItems=[]; getElement('routineName').value=''; getElement('routineItemTitle').value=''; renderDraftRoutineItems(); }
   function removeDraftRoutineItem(index) { draftRoutineItems.splice(index, 1); renderDraftRoutineItems(); }
-  return { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine };
+  return { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine, routineDraftDirty, discardRoutineDraft };
 }
