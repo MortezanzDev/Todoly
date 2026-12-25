@@ -7,7 +7,7 @@ export function createTaskSearch({ getElement, getState, openTaskModal, openSear
   const advFilters = { q: '', status: 'all', cat: 'all', type: 'all' };
 
   function openSearchModal() {
-    advFilters.q = ''; advFilters.type='all'; document.querySelectorAll('[data-search-type]').forEach(b=>b.classList.toggle('active',b.dataset.searchType==='all'));
+    advFilters.q = ''; advFilters.type='all'; getElement('advancedFilterDetails').hidden = false; document.querySelectorAll('[data-search-type]').forEach(b=>b.classList.toggle('active',b.dataset.searchType==='all'));
     getElement('advancedFilterDetails').open = matchMedia('(min-width: 641px)').matches;
     const inp = getElement('advSearchInput');
     if (inp) inp.value = '';
@@ -37,7 +37,7 @@ export function createTaskSearch({ getElement, getState, openTaskModal, openSear
     badge.hidden = filterCount === 0; badge.textContent = fa(filterCount);
     if (!q && !filterCount) {
       countEl.textContent = '';
-      box.innerHTML = `<div class="search-hint">نام تسک را بنویس یا فیلترها را انتخاب کن.</div>`;
+      box.innerHTML = `<div class="search-hint">عنوان یا متن را بنویس یا فیلترهای تسک را انتخاب کن.</div>`;
       return;
     }
 

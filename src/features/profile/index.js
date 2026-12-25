@@ -1,4 +1,4 @@
-export function createProfile({ getElement, getState, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback }) {
+export function createProfile({ getElement, getState, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback, requestConfirmation }) {
   // ---------- Profile ----------
   let original = null;
   const snapshot = () => JSON.stringify(['profName','profHandle','profGoal'].map(id => getElement(id).value));
@@ -11,7 +11,7 @@ export function createProfile({ getElement, getState, persist, syncSettingsInput
     setTimeout(() => getElement('profName').focus(), 60);
   }
   function profileDraftDirty() { return getElement('profileModal').classList.contains('open') && snapshot()!==original; }
-  function closeProfileModal(force=false) { const modal=getElement('profileModal'); if(!modal.classList.contains('open'))return true; if(!force && snapshot()!==original && !confirm('تغییرات پروفایل ذخیره نشده است. از فرم خارج می‌شوی؟'))return false; modal.classList.remove('open'); original=null; return true; }
+  function closeProfileModal(force=false) { const modal=getElement('profileModal'); if(!modal.classList.contains('open'))return true; if(!force && snapshot()!==original){requestConfirmation('تغییرات پروفایل ذخیره نشده است. از فرم خارج می‌شوی؟',()=>closeProfileModal(true),{kind:'discard'});return false;} modal.classList.remove('open'); original=null; return true; }
   function saveProfileModal(e) {
     e.preventDefault();
     const name = getElement('profName').value.trim() || 'کاربر';
