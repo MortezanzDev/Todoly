@@ -11,13 +11,13 @@ export const routes = {
   settings: { hash: '#/settings', title: 'تنظیمات' },
 };
 
-export function startRouter() {
+export function startRouter(navigate) {
   let syncing = false;
   let current = 'dashboard';
   function renderRoute() {
     const view = location.hash === '#/today' ? 'tasks' : (Object.keys(routes).find(key => routes[key].hash === location.hash) || 'dashboard');
     syncing = true;
-    const accepted = window.switchView(view);
+    const accepted = navigate(view);
     syncing = false;
     if (accepted === false) {
       history.replaceState(null, '', routes[current].hash);

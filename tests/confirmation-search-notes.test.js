@@ -30,9 +30,14 @@ test('responsive search, app confirmation and Tiptap checklist migration', { tim
     for (const width of [320,390,1440]) {
       await page.setViewportSize({ width, height: 844 });
       await page.evaluate(() => window.openSearchModal());
-      const input = await page.locator('#advSearchInput').boundingBox();
-      const types = await page.locator('.search-types').boundingBox();
-      assert.ok(types.y >= input.y + input.height, `filters overlap search at ${width}`);
+      // Read both rectangles in the same frame so the modal's entrance animation
+      // cannot shift it between two separate browser round trips.
+      const layout = await page.evaluate(() => {
+        const input = document.querySelector('#advSearchInput').getBoundingClientRect();
+        const types = document.querySelector('.search-types').getBoundingClientRect();
+        return { inputBottom: input.bottom, typesTop: types.top };
+      });
+      assert.ok(layout.typesTop >= layout.inputBottom - 0.5, `filters overlap search at ${width}`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       await page.locator('[data-search-type="note"]').click();
       await page.locator('#advSearchInput').fill('خرید شیر');

@@ -13,7 +13,6 @@ export function createAppearance({ getElement, showToast }) {
     const linear = [r,g,b].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
     const light = .2126*linear[0] + .7152*linear[1] + .0722*linear[2];
     document.documentElement.style.setProperty('--accent-ink', light > .179 ? '#08090b' : '#ffffff');
-    const picker = getElement('manualColor'); if (picker) picker.value = theme.hex;
     const mix = (c, t) => Math.round(c + (255 - c) * t);
     const shades = document.documentElement.dataset.appearance === 'light' ? [r,g,b].map(v=>Math.round(v*.63)) : [mix(r, 0.3), mix(g, 0.3), mix(b, 0.3)];
     const lighter = '#' + shades.map(x => x.toString(16).padStart(2, '0')).join('');
@@ -57,7 +56,7 @@ export function createAppearance({ getElement, showToast }) {
     if (!['dark','light','system'].includes(mode)) mode='dark';
     localStorage.setItem(APPEARANCE_KEY, mode);
     document.documentElement.dataset.appearance = mode === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : mode;
-    document.querySelectorAll('[data-appearance-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.appearanceMode===mode)));
+    window.dispatchEvent(new CustomEvent('todoly:appearance',{detail:mode}));
     applyTheme(currentTheme);
   }
   function initAppearance() {
@@ -73,7 +72,7 @@ export function createAppearance({ getElement, showToast }) {
   // Short optional local UI feedback; timer unlocks audio on start gesture.
   const SOUND_KEY='todoly_sound_v2';
   let soundEnabled=localStorage.getItem(SOUND_KEY)!=='false', soundContext=null;
-  function syncSoundToggle(){const el=getElement('soundEnabled');if(el)el.checked=soundEnabled;}
+  function syncSoundToggle(){window.dispatchEvent(new CustomEvent('todoly:sound',{detail:soundEnabled}));}
   function unlockSound(){
     if(!soundEnabled)return;
     try {const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return; soundContext ||= new Audio(); if(soundContext.state==='suspended') soundContext.resume().catch(()=>{});}catch(e){}
