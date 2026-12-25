@@ -19,7 +19,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, icons: ICONS });
   const { openProfileModal, closeProfileModal, saveProfileModal } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast });
   const { calNavMonth, calGoToday, renderCalendar } = createCalendar({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal });
-  const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, switchView, icons: ICONS });
+  const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, icons: ICONS });
 
   // ---------- Storage ----------
   const STORAGE_KEY = 'taskbit_v3_clean';
@@ -585,8 +585,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     const done = state.tasks.filter(t => t.completed).length;
     const active = total - done;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    const today = todayISO();
-    const todayActive = state.tasks.filter(t => !t.completed && (!t.dueDate || t.dueDate <= today)).length;
     getElement('summaryTotalTop').textContent = fa(total);
     getElement('summaryPctBadge').textContent = `${fa(pct)}٪ تکمیل`;
     getElement('summaryBarFill').style.width = `${pct}%`;
@@ -594,7 +592,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     getElement('statActive').textContent = fa(active);
     getElement('statDone').textContent = fa(done);
     getElement('navAllCount').textContent = fa(active);
-    getElement('navTodayCount').textContent = fa(todayActive);
   }
 
   // ---------- Tasks Render ----------
@@ -644,8 +641,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     });
 
     renderListInto('fullTaskList', filtered);
-    const todayTasks = state.tasks.filter(t => !t.completed && (!t.dueDate || t.dueDate <= today));
-    renderListInto('todayTaskList', todayTasks);
     renderDailyHistoryLog();
     renderPomodoroTaskSelect();
     if (getElement('view-calendar').classList.contains('active')) renderCalendar();
@@ -661,8 +656,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     if (list.length === 0) {
       if (!state.tasks.length) {
         box.innerHTML = `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${icon('task-square')}</span><strong>هنوز تسکی نداری</strong><p>اولین کاری که می‌خواهی انجام بدهی را اضافه کن.</p><button type="button" class="btn btn-ghost" onclick="openTaskModal()">افزودن اولین تسک</button></div>`;
-      } else if (containerId === 'todayTaskList') {
-        box.innerHTML = `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${icon('calendar')}</span><strong>برای امروز تسک بازی نداری</strong><p>می‌توانی استراحت کنی یا یک کار جدید اضافه کنی.</p><button type="button" class="btn btn-ghost" onclick="openTaskModal()">افزودن تسک</button></div>`;
       } else {
         box.innerHTML = `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${icon('search-normal')}</span><strong>تسکی با این فیلتر پیدا نشد</strong><p>برای دیدن موارد دیگر، وضعیت یا دسته‌بندی را تغییر بده.</p></div>`;
       }
@@ -723,13 +716,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     if (!t || t.completed || (t.dueDate && t.dueDate > todayISO())) return;
     t.dueDate = offsetISO(1); persist(true); renderDashboard(); renderAllTaskLists(); renderCalendar(); showToast('تسک به فردا منتقل شد');
   }
-  function postponeTodayTasks() {
-    const due = state.tasks.filter(t => !t.completed && (!t.dueDate || t.dueDate <= todayISO()));
-    if (!due.length) { showToast('تسک بازی برای انتقال وجود ندارد'); return; }
-    if (!confirm(`${fa(due.length)} تسک باز به فردا منتقل شود؟`)) return;
-    due.forEach(t => t.dueDate = offsetISO(1)); persist(true); renderDashboard(); renderAllTaskLists(); renderCalendar(); showToast('تسک‌ها به فردا منتقل شدند');
-  }
-
   // ---------- Undo Delete ----------
   let lastDeleted = null;
   function deleteTask(id) {
@@ -1214,6 +1200,12 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     return true;
   }
 
+  function showAllTasks() {
+    if (switchView('tasks') === false) return;
+    getElement('statusTabs').querySelector('[data-filter="all"]').click();
+    getElement('catRow').querySelector('[data-cat="all"]').click();
+  }
+
   // ---------- Init Events ----------
   document.querySelectorAll('#chartRangePills .range-pill').forEach(p => {
     p.addEventListener('click', () => {
@@ -1636,7 +1628,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     pasteNote,
     pickRandomTheme,
     postponeTask,
-    postponeTodayTasks,
     renderFocusQueue,
     renderNotes,
     resetAdvFilters,

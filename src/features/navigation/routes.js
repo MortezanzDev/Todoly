@@ -1,7 +1,6 @@
 export const routes = {
   dashboard: { hash: '#/', title: 'خانه' },
   tasks: { hash: '#/tasks', title: 'تسک‌ها' },
-  today: { hash: '#/today', title: 'امروز' },
   calendar: { hash: '#/calendar', title: 'تقویم' },
   routines: { hash: '#/routines', title: 'روتین‌ها' },
   pomodoro: { hash: '#/pomodoro', title: 'تمرکز' },
@@ -16,7 +15,7 @@ export function startRouter() {
   let syncing = false;
   let current = 'dashboard';
   function renderRoute() {
-    const view = Object.keys(routes).find(key => routes[key].hash === location.hash) || 'dashboard';
+    const view = location.hash === '#/today' ? 'tasks' : (Object.keys(routes).find(key => routes[key].hash === location.hash) || 'dashboard');
     syncing = true;
     const accepted = window.switchView(view);
     syncing = false;

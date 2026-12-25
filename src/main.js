@@ -16,7 +16,6 @@ import activityTooltip from './components/activity-tooltip.html?raw';
 import toast from './components/toast.html?raw';
 import dashboardPage from './pages/dashboard.html?raw';
 import tasksPage from './pages/tasks.html?raw';
-import todayPage from './pages/today.html?raw';
 import calendarPage from './pages/calendar.html?raw';
 import routinesPage from './pages/routines.html?raw';
 import pomodoroPage from './pages/pomodoro.html?raw';
@@ -29,7 +28,7 @@ import { initializeTodoly } from './features/todoly/app.js';
 import { createPageManager } from './features/navigation/page-manager.js';
 import { startRouter } from './features/navigation/routes.js';
 
-const pages=[dashboardPage,tasksPage,todayPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
+const pages=[dashboardPage,tasksPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
 const shell = appShell.replace('<!-- PAGE_OUTLET -->', pages.join('\n'));
 const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, activityTooltip, toast];
 document.body.innerHTML = renderIcons([shell, ...overlays].join('\n'));

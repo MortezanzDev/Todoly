@@ -36,7 +36,11 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal((await fetch(new URL(appleIcon, base))).headers.get('content-type'), 'image/png');
     for (const icon of manifest.icons) assert.equal((await fetch(new URL(icon.src, new URL(manifestLink, base)))).headers.get('content-type'), 'image/png');
     assert.equal(await page.locator('#pageOutlet .view').count(), 1);
-    for (const route of ['tasks','today','calendar','routines','pomodoro','activity','goals','notes','trash','settings','dashboard']) {
+    assert.equal(await page.locator('.nav-btn[data-view="today"]').count(), 0);
+    await page.evaluate(() => { location.hash = '#/today'; });
+    await page.waitForSelector('#view-tasks.active');
+    assert.equal(new URL(page.url()).hash, '#/tasks');
+    for (const route of ['tasks','calendar','routines','pomodoro','activity','goals','notes','trash','settings','dashboard']) {
       await page.locator(`.nav-btn[data-view="${route}"]`).click();
       assert.equal(await page.locator('#pageOutlet .view').count(), 1);
       assert.equal(await page.locator('.view.active').getAttribute('id'), `view-${route}`);
@@ -111,8 +115,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('button[onclick="saveRoutine()"]').click();
     assert.match(await page.locator('#routinesList').innerText(), /Test routine/);
     await page.locator('#routinesList button').first().click();
-    assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-today');
-    assert.match(await page.locator('#todayTaskList').innerText(), /Routine task/);
+    assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-tasks');
+    assert.match(await page.locator('#fullTaskList').innerText(), /Routine task/);
     await page.locator('.nav-btn[data-view="settings"]').click();
     const darkBackground = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
     await page.locator('[data-appearance-mode="light"]').click();
@@ -152,6 +156,13 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('[data-mobile-view="tasks"]').getAttribute('aria-current'), 'page');
     assert.deepEqual(await page.locator('.mobile-bottom-nav > button').evaluateAll(nodes => nodes.map(n => n.dataset.mobileView || 'add')), ['dashboard','tasks','add','calendar','settings']);
     assert.equal(await page.locator('.mobile-nav-add svg').evaluate(el => getComputedStyle(el).width), '32px');
+    assert.ok(await page.locator('.mobile-bottom-nav > button').evaluateAll(els => els.every(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44)));
+    await page.locator('#searchInput').click();
+    const searchClose = page.locator('#searchModal button[aria-label="بستن جستجو"]');
+    assert.equal(await searchClose.evaluate(el => el.offsetWidth), 44);
+    assert.equal(await searchClose.evaluate(el => getComputedStyle(el).color), await page.locator('#searchModal .modal-title').evaluate(el => getComputedStyle(el).color));
+    await searchClose.click();
+    await page.locator('#searchModal').waitFor({ state: 'hidden' });
     const taskCard = page.locator('#fullTaskList .task-card').filter({ hasText: 'Build test task' });
     assert.equal(await taskCard.locator('.task-actions').evaluate(el => getComputedStyle(el).flexDirection), 'column');
     assert.equal(await taskCard.locator('.task-actions button[aria-label="ویرایش"]').count(), 0);
@@ -181,14 +192,16 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('#toast').getAttribute('data-variant'), 'success');
     await page.locator('#toastClose').click();
     assert.equal(await page.locator('#toast').evaluate(el => el.classList.contains('show')), false);
-    assert.ok((await page.locator('.mobile-bottom-nav').boundingBox()).width <= 294);
+    const navBounds = await page.locator('.mobile-bottom-nav').boundingBox();
+    assert.ok(navBounds.width <= 270 && navBounds.height <= 62);
+    assert.ok(Math.abs(844 - navBounds.y - navBounds.height - 20) < 1);
     await page.locator('[data-mobile-view="calendar"]').click();
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-calendar');
     assert.equal(await page.locator('[data-mobile-view="calendar"]').getAttribute('aria-current'), 'page');
     assert.ok(await page.locator('#calGrid').evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.equal(await page.locator('#calGrid .cal-task-pill').first().isVisible(), true);
-    assert.match(await page.locator('#mobileCalendarAgenda').innerText(), /Build test task/);
-    await page.locator('#mobileCalendarAgenda button').first().click();
+    assert.equal(await page.locator('#mobileCalendarAgenda, [data-calendar-move]').count(), 0);
+    await page.locator('#calGrid .cal-task-pill').first().click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
     await page.locator('#taskModal button[aria-label="بستن"]').click();
     await page.locator('#mobileQuickAdd').click();
@@ -208,6 +221,15 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.goto(base, { waitUntil: 'domcontentloaded' });
     await recPage.locator('#mobileQuickAdd').click();
     assert.equal(await recPage.locator('#taskExtra').evaluate(el => el.open), false);
+    assert.equal(await recPage.locator('#taskPrio').locator('..').locator('button').isVisible(), true);
+    assert.equal(await recPage.locator('#taskExtra #taskPrio').count(), 0);
+    const formLayout = await recPage.evaluate(() => {
+      const priority = document.querySelector('#taskPrio').closest('.field');
+      const date = document.querySelector('#taskModal .jalali-trigger').closest('.field');
+      return { priorityWidth: priority.offsetWidth, dateWidth: date.offsetWidth, priorityTop: priority.offsetTop, dateTop: date.offsetTop };
+    });
+    assert.equal(formLayout.priorityWidth, formLayout.dateWidth);
+    assert.equal(formLayout.priorityTop, formLayout.dateTop);
     await recPage.waitForTimeout(80);
     assert.equal(await recPage.evaluate(() => document.activeElement.id), 'modalTitle');
     await recPage.locator('#taskExtra summary').click();
@@ -216,6 +238,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.locator('button[onclick="addDraftSub()"]').click();
     await recPage.locator('#taskExtra summary').click();
     await recPage.locator('#taskTitle').fill('Weekly plan');
+    await recPage.locator('#taskPrio').locator('..').locator('button').click();
+    await recPage.locator('#tdSelectList [role="option"]').filter({ hasText: 'بالا' }).click();
     await recPage.locator('#taskRepeat').locator('..').locator('button').click();
     await recPage.locator('#tdSelectList [role="option"]').filter({ hasText: 'روزهای خاص هفته' }).click();
     for (const idx of [1,3,5]) await recPage.locator(`#customDayChips [data-idx="${idx}"]`).click();
@@ -224,6 +248,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.locator('#taskModal form').evaluate(form => form.requestSubmit());
     let state = await recPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')));
     assert.equal(state.tasks[0].dueDate, '2026-12-27');
+    assert.equal(state.tasks[0].priority, 'high');
     assert.equal(state.tasks[0].desc, 'Extra detail');
     assert.equal(state.tasks[0].subtasks[0].title, 'First step');
     await recPage.evaluate(() => { const s = JSON.parse(localStorage.getItem('taskbit_v3_clean')); s.tasks[0].dueDate = '2026-12-20'; localStorage.setItem('taskbit_v3_clean', JSON.stringify(s)); });
@@ -265,14 +290,9 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     const initialDue = await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate);
     const cells = dragPage.locator('#calGrid .cal-cell[data-iso]');
     const dates = await cells.evaluateAll(els => els.map(el => el.dataset.iso));
-    const tapDate = dates.find(d => d !== initialDue);
-    await dragPage.locator('[data-calendar-move]').first().click();
-    assert.equal(await dragPage.locator('[data-calendar-move]').first().getAttribute('aria-pressed'), 'true');
-    await dragPage.locator(`#calGrid [data-iso="${tapDate}"]`).click();
-    let draggedDue = await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate);
-    assert.equal(draggedDue, tapDate);
-    const touchDate = dates.find(d => d !== initialDue && d !== tapDate);
-    const source = dragPage.locator('#mobileCalendarAgenda [data-calendar-move]').first();
+    assert.equal(await dragPage.locator('#mobileCalendarAgenda, [data-calendar-move]').count(), 0);
+    const touchDate = dates.find(d => d !== initialDue);
+    const source = dragPage.locator(`#calGrid [data-iso="${initialDue}"] .cal-task-pill`).first();
     await source.scrollIntoViewIfNeeded();
     const sourceBox = await source.boundingBox();
     const targetBox = await dragPage.locator(`#calGrid [data-iso="${touchDate}"]`).boundingBox();
@@ -283,15 +303,27 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y: sy, id: 0 }] });
     for (let step = 1; step <= 8; step++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx+(tx-sx)*step/8, y: sy+(ty-sy)*step/8, id: 0 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    draggedDue = await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate);
+    let draggedDue = await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate);
     assert.equal(draggedDue, touchDate);
     await dragPage.setViewportSize({ width: 1440, height: 900 });
-    const desktopDate = dates.find(d => d !== touchDate && d !== tapDate);
+    const desktopDate = dates.find(d => d !== touchDate && d !== initialDue);
     await dragPage.locator(`#calGrid [data-iso="${touchDate}"] .cal-task-pill`).dragTo(dragPage.locator(`#calGrid [data-iso="${desktopDate}"]`));
     draggedDue = await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate);
     assert.equal(draggedDue, desktopDate);
     await dragPage.reload({ waitUntil: 'domcontentloaded' });
     assert.equal(await dragPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate), desktopDate);
+    await dragPage.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('taskbit_v3_clean'));
+      for (let i = 0; i < 4; i++) state.tasks.push({ ...structuredClone(state.tasks[0]), id: `extra_${i}`, title: `Extra ${i}` });
+      localStorage.setItem('taskbit_v3_clean', JSON.stringify(state));
+    });
+    await dragPage.reload({ waitUntil: 'domcontentloaded' });
+    const crowdedCell = dragPage.locator(`#calGrid [data-iso="${desktopDate}"]`);
+    assert.equal(await crowdedCell.locator('.cal-task-pill').count(), 3);
+    await crowdedCell.locator('.cal-more').click();
+    assert.equal(await crowdedCell.locator('.cal-task-pill').count(), 5);
+    await crowdedCell.locator('.cal-task-pill').last().click();
+    assert.match(await dragPage.locator('#taskTitle').inputValue(), /Extra/);
     await dragPage.close();
   } finally {
     await browser?.close();

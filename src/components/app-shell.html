@@ -32,13 +32,7 @@
         <span class="nav-count" id="navAllCount">۰</span>
       </button>
 
-      <button class="nav-btn" data-view="today" onclick="switchView('today')" title="امروز">
-        {{icon:calendar}}
-        <span>امروز</span>
-        <span class="nav-count" id="navTodayCount">۰</span>
-      </button>
-
-      <button class="nav-btn" data-view="calendar" onclick="switchView('calendar')" title="تقویم شمسی">
+      <button class="nav-btn" data-view="calendar" onclick="switchView('calendar')" title="تقویم">
         {{icon:calendar}}
         <span>تقویم</span>
       </button>
@@ -114,10 +108,10 @@
       <div id="pageOutlet"><!-- PAGE_OUTLET --></div>
     </main>
   </div>
-  <nav aria-label="ناوبری موبایل" class="mobile-bottom-nav fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-50 hidden w-[calc(100%-96px)] min-w-[250px] max-w-[360px] -translate-x-1/2 items-center justify-around gap-0 rounded-full border border-solid border-ui-border-strong bg-ui-card px-1 py-2 shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl max-[980px]:flex">
+  <nav aria-label="ناوبری موبایل" class="mobile-bottom-nav fixed bottom-[calc(max(12px,env(safe-area-inset-bottom))+8px)] left-1/2 z-50 hidden w-[calc(100%-120px)] min-w-[242px] max-w-[340px] -translate-x-1/2 items-center justify-around gap-0 rounded-full border border-solid border-ui-border-strong bg-ui-card px-1 py-1 shadow-[0_12px_35px_rgba(0,0,0,.32)] backdrop-blur-xl max-[980px]:flex">
     <button type="button" data-mobile-view="dashboard" onclick="switchView('dashboard')" aria-label="داشبورد" title="داشبورد" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:home}}</button>
     <button type="button" data-mobile-view="tasks" onclick="switchView('tasks')" aria-label="تسک‌ها" title="تسک‌ها" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:task-square}}</button>
-    <button type="button" id="mobileQuickAdd" onclick="openTaskModal()" aria-label="تسک جدید" title="تسک جدید" class="mobile-nav-add grid h-14 w-14 shrink-0 place-items-center rounded-full border-0 bg-ui-accent text-[#08090b] shadow-[0_4px_18px_var(--accent-glow)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent">{{icon:add}}</button>
+    <button type="button" id="mobileQuickAdd" onclick="openTaskModal()" aria-label="تسک جدید" title="تسک جدید" class="mobile-nav-add grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border-0 bg-ui-accent text-[#08090b] shadow-[0_4px_18px_var(--accent-glow)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-accent">{{icon:add}}</button>
     <button type="button" data-mobile-view="calendar" onclick="switchView('calendar')" aria-label="تقویم" title="تقویم" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:calendar}}</button>
     <button type="button" data-mobile-view="settings" onclick="switchView('settings')" aria-label="تنظیمات" title="تنظیمات" class="mobile-nav-item grid h-11 w-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-ui-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ui-accent">{{icon:setting-2}}</button>
   </nav>

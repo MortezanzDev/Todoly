@@ -62,22 +62,7 @@
         <input type="number" class="input" id="taskInterval" min="2" max="365" value="2" />
       </div>
 
-      <div class="field">
-          <label>تاریخ سررسید (شمسی)</label>
-          <button type="button" class="jalali-trigger" onclick="openJalaliPicker('taskDue','jalaliTriggerText')">
-            <span id="jalaliTriggerText">امروز</span>
-            {{icon:calendar}}
-          </button>
-        </div>
-
-      <details class="task-extra" id="taskExtra">
-        <summary><span>جزئیات بیشتر</span><small>توضیحات، اولویت و زیرتسک‌ها</small></summary>
-        <div class="task-extra-body">
-      <div class="field">
-        <label>توضیحات کوتاه</label>
-        <input type="text" class="input" id="taskDesc" placeholder="اختیاری..." />
-      </div>
-
+      <div class="row-2">
       <div class="field">
           <label>اولویت</label>
           <select class="select" id="taskPrio">
@@ -86,6 +71,25 @@
             <option value="low">پایین</option>
           </select>
         </div>
+
+      <div class="field">
+          <label>تاریخ انجام</label>
+          <button type="button" class="jalali-trigger" onclick="openJalaliPicker('taskDue','jalaliTriggerText')">
+            <span id="jalaliTriggerText">امروز</span>
+            {{icon:calendar}}
+          </button>
+        </div>
+
+      </div>
+
+      <details class="task-extra" id="taskExtra">
+        <summary><span>جزئیات بیشتر</span><small>توضیحات و زیرتسک‌ها</small></summary>
+        <div class="task-extra-body">
+      <div class="field">
+        <label>توضیحات کوتاه</label>
+        <input type="text" class="input" id="taskDesc" placeholder="اختیاری..." />
+      </div>
+
 
       <div class="field" id="recurrenceEndField" style="display:none;">
         <label>پایان تکرار (اختیاری)</label>

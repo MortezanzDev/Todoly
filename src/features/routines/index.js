@@ -1,7 +1,7 @@
 import { todayISO } from '../../shared/date/jalali.js';
 import { escapeHtml } from '../../shared/dom/escape-html.js';
 
-export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, switchView, icons }) {
+export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, icons }) {
   // ---------- Routines ----------
   let draftRoutineItems = [];
   function addRoutineItem() {
@@ -72,7 +72,7 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     renderDashboard();
     renderAllTaskLists();
     showToast(`روتین «${r.name}» برای امروز اجرا شد`);
-    switchView('today');
+    showAllTasks();
   }
   function deleteRoutine(id) {
     getState().routines = getState().routines.filter(x => x.id !== id);
