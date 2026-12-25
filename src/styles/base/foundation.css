@@ -1,0 +1,100 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+      --bg: #08090b;
+      --surface: #0e1014;
+      --card: #12151a;
+      --elevated: #191d24;
+      --hover: #1f242d;
+      --border: #1d222b;
+      --border-hi: #2b323f;
+
+      --text: #f2f4f7;
+      --text-2: #9aa3b2;
+      --text-3: #646d7a;
+
+      --accent: #ff7a1a;
+      --accent-2: #ff9a4d;
+      --accent-dim: rgba(255, 122, 26, 0.12);
+      --accent-glow: rgba(255, 122, 26, 0.32);
+      --hm1: rgba(255, 122, 26, 0.34);
+      --hm2: rgba(255, 122, 26, 0.60);
+      --hm3: rgba(255, 122, 26, 0.84);
+
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+
+      --radius: 14px;
+      --ease: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      --sidebar-ease: 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      --sidebar-w: 240px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    }
+
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.65;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #262c36; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #515967; }
+
+    /* ===== Animations ===== */
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes taskIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes checkPop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    @keyframes segIn {
+      from { transform: scaleX(0); opacity: 0.4; }
+      to { transform: scaleX(1); opacity: 1; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+      50% { box-shadow: 0 0 0 5px rgba(0,0,0,0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+
+    .app { display: flex; min-height: 100vh; width: 100%; }
+
+    .sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+      backdrop-filter: blur(3px); z-index: 90; opacity: 0;
+      pointer-events: none; transition: opacity var(--sidebar-ease);
+    }
+    .sidebar-overlay.show { opacity: 1; pointer-events: auto; }

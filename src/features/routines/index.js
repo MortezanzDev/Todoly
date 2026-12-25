@@ -1,0 +1,86 @@
+import { todayISO } from '../../shared/date/jalali.js';
+import { escapeHtml } from '../../shared/dom/escape-html.js';
+
+export function createRoutines({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, switchView, icons }) {
+  // ---------- Routines ----------
+  let draftRoutineItems = [];
+  function addRoutineItem() {
+    const title = getElement('routineItemTitle').value.trim();
+    if (!title) return;
+    const cat = getElement('routineItemCat').value;
+    const prio = getElement('routineItemPrio').value;
+    draftRoutineItems.push({ title, category: cat, priority: prio, desc: '' });
+    getElement('routineItemTitle').value = '';
+    renderDraftRoutineItems();
+  }
+  function renderDraftRoutineItems() {
+    const box = getElement('routineDraftList');
+    box.innerHTML = draftRoutineItems.map((it, i) => `
+      <div class="draft-item">
+        <span>• ${escapeHtml(it.title)} <small style="color:var(--text-3)">(${escapeHtml(it.category)})</small></span>
+        <button type="button" style="background:none;border:none;color:var(--red);cursor:pointer;" onclick="removeDraftRoutineItem(${i})" aria-label="حذف مورد">${icons.trash}</button>
+      </div>`).join('');
+  }
+  function saveRoutine() {
+    const name = getElement('routineName').value.trim();
+    if (!name || draftRoutineItems.length === 0) { showToast('نام روتین و حداقل یک تسک لازم است'); return; }
+    getState().routines.push({ id: 'r_' + Date.now(), name, items: draftRoutineItems.map(x => ({ ...x })) });
+    draftRoutineItems = [];
+    getElement('routineName').value = '';
+    renderDraftRoutineItems();
+    persist(true);
+    renderRoutines();
+    showToast('روتین ذخیره شد');
+  }
+  function renderRoutines() {
+    const box = getElement('routinesList');
+    if (!box) return;
+    if (!getState().routines || getState().routines.length === 0) {
+      box.innerHTML = `<div class="empty">هنوز روتینی نساخته‌اید.</div>`;
+      return;
+    }
+    box.innerHTML = getState().routines.map(r => `
+      <div class="routine-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>${escapeHtml(r.name)}</strong>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn btn-primary" style="padding:5px 10px;font-size:0.76rem;" onclick="runRoutine('${r.id}')">اجرا برای امروز</button>
+            <button class="icon-act del" title="حذف روتین" onclick="deleteRoutine('${r.id}')">${icons.trash}</button>
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;">
+          ${r.items.map(it => `<div class="routine-item-row"><span>• ${escapeHtml(it.title)}</span><span class="tag tag-cat">${escapeHtml(it.category)}</span></div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+  function runRoutine(id) {
+    const r = getState().routines.find(x => x.id === id);
+    if (!r) return;
+    const today = todayISO();
+    r.items.forEach(it => {
+      getState().tasks.unshift({
+        id: 't_' + Date.now() + Math.random().toString(36).slice(2, 5),
+        seriesId: null, title: it.title, desc: it.desc || '',
+        category: it.category || 'کار', priority: it.priority || 'med',
+        dueDate: today, recurrence: 'none',
+        recurrenceDays: null, recurrenceInterval: null, recurrenceEnd: null,
+        completed: false, completedAt: null, completedDate: null, starred: false,
+        createdAt: Date.now(), subtasks: []
+      });
+    });
+    persist(true);
+    renderDashboard();
+    renderAllTaskLists();
+    showToast(`روتین «${r.name}» برای امروز اجرا شد`);
+    switchView('today');
+  }
+  function deleteRoutine(id) {
+    getState().routines = getState().routines.filter(x => x.id !== id);
+    persist(true);
+    renderRoutines();
+    showToast('روتین حذف شد');
+  }
+
+  function removeDraftRoutineItem(index) { draftRoutineItems.splice(index, 1); renderDraftRoutineItems(); }
+  return { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine };
+}

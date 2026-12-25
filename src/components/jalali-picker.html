@@ -1,0 +1,20 @@
+<!-- PERSIAN JALALI DATE PICKER POPOVER -->
+<div class="jalali-popover" id="jalaliPopover" onclick="if(event.target===this) closeJalaliPicker()">
+  <div class="jalali-cal">
+    <div class="jalali-head">
+      <button type="button" class="jalali-nav-btn" onclick="jalaliNav(-1)" aria-label="ماه قبل">{{icon:arrow-left-01}}</button>
+      <div class="jalali-month-title" id="jalaliMonthTitle">—</div>
+      <button type="button" class="jalali-nav-btn" onclick="jalaliNav(1)" aria-label="ماه بعد">{{icon:arrow-right-01}}</button>
+    </div>
+    <div class="jalali-weekdays">
+      <span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span>
+    </div>
+    <div class="jalali-days" id="jalaliDays"></div>
+    <div class="jalali-quick">
+      <button type="button" onclick="setDueFromPicker(todayISO())">امروز</button>
+      <button type="button" onclick="setDueFromPicker(offsetISO(1))">فردا</button>
+      <button type="button" onclick="setDueFromPicker(offsetISO(7))">هفته بعد</button>
+      <button type="button" id="jalaliClearBtn" onclick="clearPickerTarget()">پاک کردن</button>
+    </div>
+  </div>
+</div>

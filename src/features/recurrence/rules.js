@@ -1,0 +1,50 @@
+import { fa, todayISO } from '../../shared/date/jalali.js';
+
+  function idxToJsDay(idx) { return (idx + 6) % 7; }
+
+  function getNextDateAfterTask(isoDate, task) {
+    const rec = task.recurrence;
+    const [y, m, d] = (isoDate || todayISO()).split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (rec === 'daily') dt.setDate(dt.getDate() + 1);
+    else if (rec === 'weekdays') {
+      do { dt.setDate(dt.getDate() + 1); } while (dt.getDay() === 4 || dt.getDay() === 5);
+    } else if (rec === 'weekly') {
+      dt.setDate(dt.getDate() + 7);
+    } else if (rec === 'monthly') {
+      const day = dt.getDate();
+      dt.setDate(1);
+      dt.setMonth(dt.getMonth() + 1);
+      const max = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+      dt.setDate(Math.min(day, max));
+    } else if (rec === 'intervalDays') {
+      const n = Math.max(2, parseInt(task.recurrenceInterval || 2, 10) || 2);
+      dt.setDate(dt.getDate() + n);
+    } else if (rec === 'customDays') {
+      const allowed = new Set((task.recurrenceDays || []).map(idx => idxToJsDay(idx)));
+      if (allowed.size === 0) dt.setDate(dt.getDate() + 7);
+      else { do { dt.setDate(dt.getDate() + 1); } while (!allowed.has(dt.getDay())); }
+    } else {
+      return isoDate;
+    }
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+
+  function getRecurrenceLabel(task) {
+    const dayNames = ['ش','ی','د','س','چ','پ','ج'];
+    switch (task.recurrence) {
+      case 'daily': return 'هر روز';
+      case 'weekdays': return 'روزهای کاری';
+      case 'weekly': return 'هفتگی';
+      case 'monthly': return 'ماهانه';
+      case 'customDays': {
+        const arr = (task.recurrenceDays || []).slice().sort((a,b)=>a-b).map(i => dayNames[i]).join('،');
+        return arr ? `روزهای ${arr}` : 'روزهای خاص';
+      }
+      case 'intervalDays': return `هر ${fa(Math.max(2, parseInt(task.recurrenceInterval||2,10)||2))} روز`;
+      default: return '';
+    }
+  }
+
+
+export { idxToJsDay, getNextDateAfterTask, getRecurrenceLabel };

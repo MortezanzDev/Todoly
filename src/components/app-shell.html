@@ -1,0 +1,123 @@
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Straddling sidebar collapse handle -->
+<button class="sidebar-handle" id="sidebarHandle" onclick="toggleSidebarCollapse()" title="جمع / باز کردن منو" aria-label="جمع و باز کردن منو">
+  {{icon:arrow-right-01}}
+</button>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-grid">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <span class="brand-text">Todoly</span>
+        </div>
+        <button class="close-sidebar-btn" onclick="closeSidebar()" title="بستن منو" aria-label="بستن منو">{{icon:close-circle}}</button>
+      </div>
+
+      <div class="nav-section-title">منو</div>
+      <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')" title="داشبورد">
+        {{icon:home}}
+        <span>داشبورد</span>
+      </button>
+
+      <button class="nav-btn" data-view="tasks" onclick="switchView('tasks')" title="تسک‌ها">
+        {{icon:task-square}}
+        <span>تسک‌ها</span>
+        <span class="nav-count" id="navAllCount">۰</span>
+      </button>
+
+      <button class="nav-btn" data-view="today" onclick="switchView('today')" title="امروز">
+        {{icon:calendar}}
+        <span>امروز</span>
+        <span class="nav-count" id="navTodayCount">۰</span>
+      </button>
+
+      <button class="nav-btn" data-view="calendar" onclick="switchView('calendar')" title="تقویم شمسی">
+        {{icon:calendar}}
+        <span>تقویم</span>
+      </button>
+
+      <button class="nav-btn" data-view="routines" onclick="switchView('routines')" title="روتین‌ها">
+        {{icon:repeat-arrow}}
+        <span>روتین‌ها</span>
+      </button>
+
+      <button class="nav-btn" data-view="pomodoro" onclick="switchView('pomodoro')" title="پومودورو">
+        {{icon:timer}}
+        <span>پومودورو</span>
+      </button>
+
+      <button class="nav-btn" data-view="activity" onclick="switchView('activity')" title="فعالیت و تاریخچه">
+        {{icon:activity}}
+        <span>فعالیت و تاریخچه</span>
+      </button>
+
+      <button class="nav-btn" data-view="goals" onclick="switchView('goals')" title="هدف‌ها">
+        {{icon:flag}}<span>هدف‌ها</span>
+      </button>
+      <button class="nav-btn" data-view="notes" onclick="switchView('notes')" title="یادداشت‌ها">
+        {{icon:note-text}}<span>یادداشت‌ها</span>
+      </button>
+
+      <button class="nav-btn" data-view="trash" onclick="switchView('trash')" title="سطل زباله">{{icon:trash}}<span>سطل زباله</span></button>
+      <div class="nav-section-title">تنظیمات</div>
+      <button class="nav-btn" data-view="settings" onclick="switchView('settings')" title="تنظیمات">
+        {{icon:setting-2}}
+        <span>تنظیمات و پشتیبان</span>
+      </button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-card">
+        <div class="avatar">
+          <i class="on"></i><i></i><i class="on"></i>
+          <i></i><i class="on"></i><i class="on"></i>
+          <i class="on"></i><i></i><i class="on"></i>
+        </div>
+        <div class="user-info">
+          <div class="user-name" id="sideUserName">کاربر</div>
+          <div class="user-handle" id="sideUserHandle">@user</div>
+        </div>
+        <button class="edit-profile-btn" onclick="openProfileModal()" title="ویرایش پروفایل">
+          {{icon:edit}}
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button class="mobile-menu-btn" onclick="openSidebar()" title="منو">
+          {{icon:menu}}
+        </button>
+
+        <div class="search-wrap">
+          {{icon:search-normal}}
+          <input type="text" id="searchInput" readonly placeholder="جستجوی پیشرفته..." onclick="openSearchModal()" />
+          <span class="kbd">Ctrl K</span>
+        </div>
+      </div>
+
+      <div class="top-actions"><button type="button" id="privacyToggle" class="btn btn-ghost" aria-label="پنهان کردن اطلاعات" title="پنهان کردن اطلاعات" aria-pressed="false" onclick="togglePrivacy()"><span class="privacy-eye">{{icon:eye}}</span><span class="privacy-eye-off">{{icon:eye-slash}}</span></button>
+        <button class="btn btn-primary" id="quickAdd" onclick="openTaskModal()">
+          {{icon:add}}
+          <span>تسک جدید</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="demoNotice" class="card" hidden style="margin-bottom:14px;border-color:var(--accent);">داده‌های آزمایشی فعال‌اند؛ این اطلاعات واقعی نیستند.</div>
+      <div id="pageOutlet"><!-- PAGE_OUTLET --></div>
+    </main>
+  </div>
+</div>

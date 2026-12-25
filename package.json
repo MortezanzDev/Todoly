@@ -6,12 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run build && node --test tests/*.test.js",
+    "test:unit": "node --test tests/date.test.js"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",
+    "playwright": "^1.66.1",
     "postcss": "^8.5.1",
     "tailwindcss": "^3.4.17",
     "vite": "^6.1.0"
+  },
+  "dependencies": {
+    "iconsax": "^0.1.1"
   }
 }

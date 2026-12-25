@@ -1,0 +1,46 @@
+<!-- MODAL: Advanced Search -->
+<div class="modal-bg" id="searchModal" onclick="if(event.target===this) closeSearchModal()">
+  <div class="modal search-modal">
+    <div class="modal-head">
+      <div class="modal-title">جستجوی پیشرفته</div>
+      <div class="search-header-actions">
+        <button type="button" class="btn btn-ghost search-reset" onclick="resetAdvFilters()">پاک‌کردن فیلترها</button>
+        <button class="icon-act" aria-label="بستن جستجو" onclick="closeSearchModal()">
+          {{icon:close-circle}}
+        </button>
+      </div>
+    </div>
+    <input type="text" class="input" id="advSearchInput" placeholder="عنوان، توضیح یا دسته‌بندی..." autocomplete="off" />
+
+    <details id="advancedFilterDetails" class="advanced-filters">
+      <summary><span>فیلترها <span id="activeFilterCount" class="filter-badge" hidden>۰</span></span></summary>
+      <div id="advFiltersWrap" class="filters-inner">
+      <div class="filter-row" id="advStatusRow">
+        <span class="filter-label">وضعیت:</span>
+        <button class="adv-chip active" data-val="all">همه</button>
+        <button class="adv-chip" data-val="active">در جریان</button>
+        <button class="adv-chip" data-val="completed">انجام‌شده</button>
+        <button class="adv-chip" data-val="overdue">عقب‌افتاده</button>
+        <button class="adv-chip" data-val="today">امروز</button>
+        <button class="adv-chip" data-val="upcoming">۷ روز آینده</button>
+      </div>
+      <div class="filter-row" id="advCatRow">
+        <span class="filter-label">دسته:</span>
+        <button class="adv-chip active" data-val="all">همه</button>
+        <button class="adv-chip" data-val="کار">کار</button>
+        <button class="adv-chip" data-val="شخصی">شخصی</button>
+        <button class="adv-chip" data-val="سلامتی">سلامتی</button>
+        <button class="adv-chip" data-val="مطالعه">مطالعه</button>
+        <button class="adv-chip" data-val="پروژه">پروژه</button>
+      </div>
+
+      </div>
+    </details>
+    <div class="search-results-heading"><span id="advResultCount"></span></div>
+    <div class="search-results" id="advSearchResults">
+      <div class="search-hint">
+        برای مشاهده نتایج، بخشی از عنوان، توضیح یا دسته‌بندی تسک را در کادر بالا تایپ کنید.
+      </div>
+    </div>
+  </div>
+</div>
