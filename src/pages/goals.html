@@ -1,6 +1,6 @@
 <section class="view" id="view-goals">
-        <div class="page-head"><div><h1 class="page-title">هدف‌ها</h1><p class="page-desc">برای هفته، ماه، سه ماه یا سال هدف بساز و بعد از انجام تیک بزن.</p></div></div>
-        <div class="card"><div class="card-head"><div class="card-title">هدف جدید</div></div>
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]"><div><h1 class="page-title">هدف‌ها</h1><p class="page-desc">برای هفته، ماه، سه ماه یا سال هدف بساز و بعد از انجام تیک بزن.</p></div></div>
+        <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]"><div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]"><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">هدف جدید</div></div>
           <div class="goal-form"><div class="field goal-title-field"><label for="goalTitle">عنوان هدف</label><input class="input" id="goalTitle" placeholder="مثلاً تکمیل پروژه" maxlength="120" /></div>
             <div class="field"><label for="goalPeriod">بازه</label><select class="select" id="goalPeriod"><option value="week">هفتگی</option><option value="month">ماهانه</option><option value="quarter">سه‌ماهه</option><option value="year">سالانه</option></select></div>
             <button class="btn btn-primary" onclick="addGoal()">افزودن</button></div>

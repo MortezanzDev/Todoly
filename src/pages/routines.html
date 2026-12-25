@@ -1,15 +1,15 @@
 <section class="view" id="view-routines">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">روتین‌ها و الگوهای کاری</h1>
             <p class="page-desc">چند تسک را در یک روتین ذخیره کنید و با یک کلیک برای امروز بسازید</p>
           </div>
         </div>
 
-        <div class="grid-top">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">ساخت روتین جدید</div>
+        <div class="grid-top mb-[14px] grid grid-cols-[280px_minmax(0,1fr)] gap-[14px] max-[980px]:grid-cols-1">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">ساخت روتین جدید</div>
             </div>
             <div class="field">
               <label>نام روتین *</label>
@@ -40,9 +40,9 @@
             <button class="btn btn-primary" onclick="saveRoutine()">ذخیره روتین</button>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">روتین‌های ذخیره‌شده</div>
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">روتین‌های ذخیره‌شده</div>
             </div>
             <div id="routinesList"></div>
           </div>

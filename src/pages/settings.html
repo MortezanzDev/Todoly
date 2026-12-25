@@ -1,14 +1,14 @@
 <section class="view" id="view-settings">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">تنظیمات و پشتیبان‌گیری</h1>
             <p class="page-desc">مدیریت پروفایل، ظاهر و داده‌های محلی</p>
           </div>
         </div>
-        <div class="grid-top">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">پروفایل و هدف روزانه</div>
+        <div class="grid-top mb-[14px] grid grid-cols-[280px_minmax(0,1fr)] gap-[14px] max-[980px]:grid-cols-1">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">پروفایل و هدف روزانه</div>
             </div>
             <div class="field">
               <label>نام نمایشی</label>
@@ -24,9 +24,9 @@
             </div>
             <button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
           </div>
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">پشتیبان‌گیری واقعی (JSON)</div>
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">پشتیبان‌گیری واقعی (JSON)</div>
             </div>
             <p class="!text-[0.8rem] !text-ui-secondary !mb-[14px]">
               اطلاعات شما در <code>localStorage</code> مرورگر ذخیره می‌شود و با بستن مرورگر پاک نمی‌شود.
@@ -43,8 +43,8 @@
         </div>
 
         <!-- Appearance -->
-        <div class="card !mt-[14px]">
-          <div class="card-head"><div><div class="card-title">رنگ و ظاهر</div><div class="card-sub !mt-[4px]">ظاهر برنامه را مطابق سلیقه‌ات تنظیم کن.</div></div></div>
+        <div class="card !mt-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]"><div><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">رنگ و ظاهر</div><div class="card-sub !mt-[4px]">ظاهر برنامه را مطابق سلیقه‌ات تنظیم کن.</div></div></div>
           <div class="appearance-compact">
             <div class="appearance-controls">
               <button class="btn btn-primary" onclick="pickRandomTheme()">رنگ تصادفی</button>

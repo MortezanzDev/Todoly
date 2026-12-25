@@ -56,7 +56,8 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
       const num = document.createElement('div'); num.className = 'cal-day-num'; num.textContent = fa(d); cell.appendChild(num);
       const list = (tasksByDate[iso] || []).slice().sort((a,b) => Number(a.completed) - Number(b.completed) || Number(!!b.starred)-Number(!!a.starred));
       list.slice(0, 3).forEach(t => {
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
+        pill.type = 'button';
         pill.className = 'cal-task-pill' + (t.completed ? ' done' : '');
         pill.textContent = t.title; pill.title = t.title;
         pill.draggable = true;
@@ -69,6 +70,29 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
       }
       grid.appendChild(cell);
     }
+    // Touch-friendly agenda: all tasks remain reachable even when the month grid is compact.
+    const agenda = getElement('mobileCalendarAgenda');
+    if (agenda) {
+      agenda.replaceChildren();
+      const monthTasks = getState().tasks.filter(t => {
+        const date = t.dueDate || today;
+        return date >= jalaliToISO(calYear, calMonth, 1) && date <= jalaliToISO(calYear, calMonth, len);
+      }).sort((a, b) => (a.dueDate || today).localeCompare(b.dueDate || today));
+      if (!monthTasks.length) {
+        const empty = document.createElement('p');
+        empty.className = 'text-sm text-ui-secondary';
+        empty.textContent = 'تسکی برای این ماه وجود ندارد.';
+        agenda.append(empty);
+      }
+      for (const task of monthTasks) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'flex min-h-[48px] w-full items-center justify-between gap-3 rounded-lg border border-solid border-ui-border bg-ui-surface px-3 py-2 text-right text-ui-text';
+        const name = document.createElement('span'); name.className = 'min-w-0 break-words'; name.textContent = task.title;
+        const date = document.createElement('span'); date.className = 'shrink-0 text-xs text-ui-secondary'; date.textContent = formatPersianDate(task.dueDate || today);
+        button.append(name, date); button.addEventListener('click', () => openTaskModal(task.id)); agenda.append(button);
+      }
+    }
     const box = getElement('calUnscheduled');
     box.innerHTML = '';
     const firstMonthISO = jalaliToISO(calYear, calMonth, 1);
@@ -78,7 +102,8 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
       box.innerHTML = '<span class="!text-[0.76rem] !text-ui-muted">تسک خارج از این ماه وجود ندارد.</span>';
     } else {
       outside.slice(0, 40).forEach(t => {
-        const pill = document.createElement('div');
+        const pill = document.createElement('button');
+        pill.type = 'button';
         pill.className = 'cal-task-pill' + (t.completed ? ' done' : '');
         pill.textContent = t.title + ` • ${formatPersianDate(t.dueDate || today)}`;
         pill.title = t.title;

@@ -1,5 +1,5 @@
 <section class="view active" id="view-dashboard">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <div class="date-sub" id="persianDate">—</div>
             <h1 class="page-title" id="greetingTitle">سلام</h1>
@@ -7,10 +7,10 @@
           </div>
         </div>
 
-        <div class="grid-top">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">
+        <div class="grid-top mb-[14px] grid grid-cols-[280px_minmax(0,1fr)] gap-[14px] max-[980px]:grid-cols-1">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">
                 {{icon:flag}}
                 <span>هدف روزانه</span>
               </div>
@@ -30,9 +30,9 @@
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">
                 {{icon:activity}}
                 <span>نمودار فعالیت (خطی)</span>
               </div>
@@ -58,10 +58,10 @@
           </div>
         </div>
 
-        <div class="grid-three">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">
+        <div class="grid-three mb-[14px] grid grid-cols-3 gap-[14px] max-[980px]:grid-cols-2 max-[640px]:grid-cols-1">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">
                 {{icon:flash}}
                 <span>زنجیره روزانه</span>
               </div>
@@ -72,14 +72,14 @@
             <button class="btn btn-ghost streak-pause" id="streakPauseBtn" onclick="toggleStreakPause()">استراحت زنجیره برای امروز</button>
           </div>
 
-          <div class="card">
-            <div class="card-head"><div class="card-title">{{icon:flag}}<span>هدف‌های من</span></div><button class="btn btn-ghost dashboard-goals-button" onclick="switchView('goals')">همه هدف‌ها</button></div>
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]"><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">{{icon:flag}}<span>هدف‌های من</span></div><button class="btn btn-ghost dashboard-goals-button" onclick="switchView('goals')">همه هدف‌ها</button></div>
             <div id="dashboardGoals" class="dashboard-goals-list"></div>
           </div>
 
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title">
+          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">
                 {{icon:task-square}}
                 <span>خلاصه تسک‌ها</span>
               </div>
@@ -107,9 +107,9 @@
         </div>
 
         <!-- Year Heatmap -->
-        <div class="card !mb-[14px]">
-          <div class="card-head">
-            <div class="card-title">
+        <div class="card !mb-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">
               {{icon:category}}
               <span>نقشه حرارتی سالانه</span>
             </div>
@@ -134,9 +134,9 @@
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">تسک‌های پیش‌روی شما</div>
+        <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">تسک‌های پیش‌روی شما</div>
             <button class="btn btn-ghost !py-[5px] !px-[11px] !text-[0.76rem]" onclick="switchView('tasks')">مشاهده همه</button>
           </div>
           <div class="task-list" id="dashTaskList"></div>

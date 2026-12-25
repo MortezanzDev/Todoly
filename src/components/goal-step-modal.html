@@ -1,7 +1,7 @@
 <!-- MODAL: Add a goal step -->
 <div class="modal-bg" id="goalStepModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="goalStepModalTitle">
-    <div class="modal-head"><div class="modal-title" id="goalStepModalTitle">افزودن قدم</div><button type="button" class="icon-act" aria-label="بستن" onclick="closeGoalStepModal()">{{icon:close-circle}}</button></div>
+    <div class="modal-head"><div class="modal-title" id="goalStepModalTitle">افزودن قدم</div><button type="button" class="icon-act close-button" aria-label="بستن" onclick="closeGoalStepModal()"><span class="inline-flex rotate-45">{{icon:add}}</span></button></div>
     <form onsubmit="saveGoalStep(event)"><div class="field"><label for="goalStepTitle">عنوان قدم</label><input class="input" id="goalStepTitle" maxlength="300" placeholder="مثلاً انتخاب کتاب" required /></div><div class="task-form-actions"><button type="submit" class="btn btn-primary">افزودن قدم</button><button type="button" class="btn btn-ghost" onclick="closeGoalStepModal()">انصراف</button></div></form>
   </div>
 </div>

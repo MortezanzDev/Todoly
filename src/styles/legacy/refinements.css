@@ -3,8 +3,6 @@
 .dashboard-goals-button { @apply w-auto; @apply min-h-[34px]; @apply m-0; @apply py-[6px] px-[10px]; @apply text-[length:.72rem]; }
 .dashboard-goals-list { @apply mt-[6px]; }
 .grid-three .card { @apply min-h-0; }
-#privacyToggle { @apply min-w-[42px]; @apply p-[8px]; }
-#privacyToggle svg { @apply w-[20px]; @apply h-[20px]; }
 .v7-actions { @apply flex; @apply flex-wrap; @apply items-center; @apply gap-[7px]; }
 .v7-actions .btn { @apply text-[length:.75rem]; @apply min-h-[36px]; @apply py-[7px] px-[10px]; }
 .trash-row { @apply flex; @apply justify-between; @apply gap-[12px]; @apply items-center; @apply py-[14px] px-0; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
@@ -28,10 +26,10 @@
 .compare-metric { @apply grid; @apply gap-[4px]; @apply p-[10px]; @apply rounded-[8px]; @apply bg-ui-surface; @apply text-ui-secondary; @apply text-[length:.77rem]; }
 .compare-metric strong { @apply text-ui-text; @apply text-[length:.95rem]; }
 .compare-metric small { @apply text-[length:.7rem]; @apply font-normal; @apply text-ui-muted; }
-@media(max-width:600px){ .trash-row { @apply items-start; @apply flex-col; } .note-folder-row { @apply flex-wrap; } .note-folder-row .input { flex:1 1 100%; } .compare-grid { @apply gap-[5px]; } .compare-metric { @apply py-[8px] px-[5px]; } #privacyToggle { @apply min-w-[40px]; } .topbar { @apply gap-[5px]; } .top-actions { @apply gap-[5px]; } .search-wrap { @apply min-w-0; } }
+@media(max-width:600px){ .trash-row { @apply items-start; @apply flex-col; } .note-folder-row { @apply flex-wrap; } .note-folder-row .input { flex:1 1 100%; } .compare-grid { @apply gap-[5px]; } .compare-metric { @apply py-[8px] px-[5px]; } .topbar { @apply gap-[5px]; } .top-actions { @apply gap-[5px]; } .search-wrap { @apply min-w-0; } }
 
 
-/* v8: compact controls & per-value privacy */
+/* v8: compact controls */
 .goal-item .goal-row { @apply gap-[10px]; @apply items-start; }
 .goal-icon-actions { @apply flex; @apply gap-[4px]; @apply flex-none; margin-inline-start:auto; }
 .goal-icon { @apply w-[36px]; @apply h-[36px]; @apply grid; @apply place-items-center; @apply border border-solid border-ui-border; @apply rounded-[8px]; @apply text-ui-secondary; @apply bg-ui-surface; @apply cursor-pointer; }
@@ -49,8 +47,6 @@
 .new-folder-form { @apply flex; @apply gap-[7px]; @apply mt-[8px]; }
 .new-folder-form[hidden] { @apply hidden; }
 .new-folder-form input { @apply flex-1; @apply min-w-0; }
-.privacy-eye-slash { @apply hidden; stroke-linecap:round; stroke-width:2.5; }
-#privacyToggle.is-hidden .privacy-eye-slash { @apply block; }
 @media(max-width:600px) { .goal-icon-actions { @apply gap-[3px]; } .goal-icon { @apply w-[34px]; @apply h-[38px]; } .goal-item .goal-row { @apply gap-[6px]; } .new-folder-form { @apply flex-wrap; } .new-folder-form input { flex:1 1 100%; } }
 
 
@@ -78,117 +74,9 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 .goal-pin-marker svg { @apply w-[16px]; @apply h-[16px]; }
 .goal-step-delete { @apply grid; @apply place-items-center; transition:color .18s,border-color .18s,background .18s; }
 .goal-step-delete svg { @apply w-[15px]; @apply h-[15px]; }
-.privacy-on input:not([type=checkbox]):not([type=range]):not([type=number]),.privacy-on textarea { -webkit-text-security:disc; }
 @media(max-width:600px) { .goal-icon { @apply w-[38px]; @apply h-[38px]; } }
 @media(prefers-reduced-motion:reduce){.goal-icon { transition:none; }}
 
-/* Mask font: modified Liberation Sans glyph, licensed under SIL OFL 1.1.
-Digitized data copyright (c) 2010 Google Corporation
-	with Reserved Font Arimo, Tinos and Cousine.
-Copyright (c) 2012 Red Hat, Inc.
-	with Reserved Font Name Liberation.
-
-This Font Software is licensed under the SIL Open Font License,
-Version 1.1.
-
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
-
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
-
-PREAMBLE The goals of the Open Font License (OFL) are to stimulate
-worldwide development of collaborative font projects, to support the font
-creation efforts of academic and linguistic communities, and to provide
-a free and open framework in which fonts may be shared and improved in
-partnership with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves.
-The fonts, including any derivative works, can be bundled, embedded,
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works.  The fonts and derivatives,
-however, cannot be released under any other type of license.  The
-requirement for fonts to remain under this license does not apply to
-any document created using the fonts or their derivatives.
-
-
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such.
-This may include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software components
-as distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting ? in part or in whole ?
-any of the components of the Original Version, by changing formats or
-by porting the Font Software to a new environment.
-
-"Author" refers to any designer, engineer, programmer, technical writer
-or other person who contributed to the Font Software.
-
-
-PERMISSION & CONDITIONS
-
-Permission is hereby granted, free of charge, to any person obtaining a
-copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components,in
-   Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-   redistributed and/or sold with any software, provided that each copy
-   contains the above copyright notice and this license. These can be
-   included either as stand-alone text files, human-readable headers or
-   in the appropriate machine-readable metadata fields within text or
-   binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-   Name(s) unless explicit written permission is granted by the
-   corresponding Copyright Holder. This restriction only applies to the
-   primary font name as presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-   Software shall not be used to promote, endorse or advertise any
-   Modified Version, except to acknowledge the contribution(s) of the
-   Copyright Holder(s) and the Author(s) or with their explicit written
-   permission.
-
-5) The Font Software, modified or unmodified, in part or in whole, must
-   be distributed entirely under this license, and must not be distributed
-   under any other license. The requirement for fonts to remain under
-   this license does not apply to any document created using the Font
-   Software.
-
-
-
-TERMINATION
-This license becomes null and void if any of the above conditions are not met.
-
-
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT.  IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER
-DEALINGS IN THE FONT SOFTWARE.
-
-
-*/
-@font-face{font-family:TodolyPrivacyMask;src:url(data:font/ttf;base64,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AG4ALgAgAAoAQwBvAHAAeQByAGkAZwBoAHQAIAAoAGMAKQAgADIAMAAxADIAIABSAGUAZAAgAEgAYQB0ACwAIABJAG4AYwAuAFQAbwBkAG8AbAB5ACAAUAByAGkAdgBhAGMAeQAgAE0AYQBzAGsAUgBlAGcAdQBsAGEAcgBUAG8AZABvAGwAeQAgAFAAcgBpAHYAYQBjAHkAIABNAGEAcwBrACAAMQAuADAAVgBlAHIAcwBpAG8AbgAgADIALgAxAC4ANQBUAG8AZABvAGwAeQBQAHIAaQB2AGEAYwB5AE0AYQBzAGsATABpAGIAZQByAGEAdABpAG8AbgAgAGkAcwAgAGEAIAB0AHIAYQBkAGUAbQBhAHIAawAgAG8AZgAgAFIAZQBkACAASABhAHQALAAgAEkAbgBjAC4AIAByAGUAZwBpAHMAdABlAHIAZQBkACAAaQBuACAAVQAuAFMALgAgAFAAYQB0AGUAbgB0ACAAYQBuAGQAIABUAHIAYQBkAGUAbQBhAHIAawAgAE8AZgBmAGkAYwBlACAAYQBuAGQAIABjAGUAcgB0AGEAaQBuACAAbwB0AGgAZQByACAAagB1AHIAaQBzAGQAaQBjAHQAaQBvAG4AcwAuAEEAcwBjAGUAbgBkAGUAcgAgAEMAbwByAHAAbwByAGEAdABpAG8AbgBTAHQAZQB2AGUAIABNAGEAdAB0AGUAcwBvAG4AQgBhAHMAZQBkACAAbwBuACAAQQByAGkAbQBvACwAIAB3AGgAaQBjAGgAIAB3AGEAcwAgAGQAZQBzAGkAZwBuAGUAZAAgAGIAeQAgAFMAdABlAHYAZQAgAE0AYQB0AHQAZQBzAG8AbgAgAGEAcwAgAGEAbgAgAGkAbgBuAG8AdgBhAHQAaQB2AGUALAAgAHIAZQBmAHIAZQBzAGgAaQBuAGcAIABzAGEAbgBzACAAcwBlAHIAaQBmACAAZABlAHMAaQBnAG4AIAB0AGgAYQB0ACAAaQBzACAAbQBlAHQAcgBpAGMAYQBsAGwAeQAgAGMAbwBtAHAAYQB0AGkAYgBsAGUAIAB3AGkAdABoACAAQQByAGkAYQBsISIALgAgAEEAcgBpAG0AbwAgAG8AZgBmAGUAcgBzACAAaQBtAHAAcgBvAHYAZQBkACAAbwBuAC0AcwBjAHIAZQBlAG4AIAByAGUAYQBkAGEAYgBpAGwAaQB0AHkAIABjAGgAYQByAGEAYwB0AGUAcgBpAHMAdABpAGMAcwAgAGEAbgBkACAAdABoAGUAIABwAGEAbgAtAEUAdQByAG8AcABlAGEAbgAgAFcARwBMACAAYwBoAGEAcgBhAGMAdABlAHIAIABzAGUAdAAgAGEAbgBkACAAcwBvAGwAdgBlAHMAIAB0AGgAZQAgAG4AZQBlAGQAcwAgAG8AZgAgAGQAZQB2AGUAbABvAHAAZQByAHMAIABsAG8AbwBrAGkAbgBnACAAZgBvAHIAIAB3AGkAZAB0AGgALQBjAG8AbQBwAGEAdABpAGIAbABlACAAZgBvAG4AdABzACAAdABvACAAYQBkAGQAcgBlAHMAcwAgAGQAbwBjAHUAbQBlAG4AdAAgAHAAbwByAHQAYQBiAGkAbABpAHQAeQAgAGEAYwByAG8AcwBzACAAcABsAGEAdABmAG8AcgBtAHMALgBoAHQAdABwADoALwAvAHcAdwB3AC4AYQBzAGMAZQBuAGQAZQByAGMAbwByAHAALgBjAG8AbQAvAGgAdAB0AHAAOgAvAC8AdwB3AHcALgBhAHMAYwBlAG4AZABlAHIAYwBvAHIAcAAuAGMAbwBtAC8AdAB5AHAAZQBkAGUAcwBpAGcAbgBlAHIAcwAuAGgAdABtAGwATABpAGMAZQBuAHMAZQBkACAAdQBuAGQAZQByACAAdABoAGUAIABTAEkATAAgAE8AcABlAG4AIABGAG8AbgB0ACAATABpAGMAZQBuAHMAZQAsACAAVgBlAHIAcwBpAG8AbgAgADEALgAxAGgAdAB0AHAAOgAvAC8AcwBjAHIAaQBwAHQAcwAuAHMAaQBsAC4AbwByAGcALwBPAEYATAAAAAMAAAAAAAD/vQCWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAgAAgARAAH//wADAAEAAAAMAAAAAAAAAAEAAAACAAEAAQAAAAEAAAAKABwAHgABREZMVAAIAAQAAAAA//8AAAAAAAAAAQAAAAoARABGAAdERkxUACxib3BvADZjb3B0ADZjeXJsADZncmVrADZoZWJyADZsYXRuADYABAAAAAD//wAAAAAAAAAAAAA=);unicode-range:U+2022,U+25CF,U+2219,U+25E6;}
-.privacy-on input:not([type=checkbox]):not([type=range]):not([type=number]),.privacy-on textarea{font-family:TodolyPrivacyMask,Vazirmatn,system-ui,sans-serif;}
 
 
 /* Shared selectors and task-like cards */
@@ -228,10 +116,6 @@ DEALINGS IN THE FONT SOFTWARE.
 :root[data-appearance="light"] .toast{box-shadow:0 14px 34px rgba(30,45,35,.16)}
 @media(max-width:640px){.toast{@apply left-[12px];@apply right-[12px];bottom:calc(14px + env(safe-area-inset-bottom));@apply max-w-none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-/* Privacy icon variants are both Iconsax linear icons. */
-.privacy-eye-off { @apply hidden; }
-#privacyToggle.is-hidden .privacy-eye { @apply hidden; }
-#privacyToggle.is-hidden .privacy-eye-off { @apply inline-flex; }
 .close-sidebar-btn svg, .jalali-nav-btn svg { @apply w-[18px]; @apply h-[18px]; }
 .draft-item button svg, .search-result-star svg { @apply w-[15px]; @apply h-[15px]; }
 .search-result-star { @apply text-ui-warning; @apply inline-flex; }

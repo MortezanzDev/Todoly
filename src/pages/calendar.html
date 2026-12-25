@@ -1,8 +1,8 @@
 <section class="view" id="view-calendar">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">تقویم ماهانه شمسی</h1>
-            <p class="page-desc">تسک‌ها را با کشیدن و رها کردن روی هر روز جابه‌جا کنید</p>
+            <p class="page-desc">در دسکتاپ تسک‌ها را بکشید؛ در موبایل برای تغییر تاریخ، تسک را باز کنید.</p>
           </div>
           <div class="cal-nav">
             <button class="btn btn-ghost" onclick="calNavMonth(-1)">ماه قبل</button>
@@ -12,18 +12,19 @@
           </div>
         </div>
 
-        <div class="card !mb-[14px]">
+        <div class="card !mb-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
           <div class="cal-scroll">
-            <div class="cal-weekdays">
-              <span>شنبه</span><span>یکشنبه</span><span>دوشنبه</span><span>سه‌شنبه</span><span>چهارشنبه</span><span>پنجشنبه</span><span>جمعه</span>
+            <div class="cal-weekdays max-[640px]:!min-w-0 max-[640px]:!gap-1">
+              <span aria-label="شنبه"><span aria-hidden="true" class="max-[640px]:hidden">شنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">ش</span></span><span aria-label="یکشنبه"><span aria-hidden="true" class="max-[640px]:hidden">یکشنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">ی</span></span><span aria-label="دوشنبه"><span aria-hidden="true" class="max-[640px]:hidden">دوشنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">د</span></span><span aria-label="سه‌شنبه"><span aria-hidden="true" class="max-[640px]:hidden">سه‌شنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">س</span></span><span aria-label="چهارشنبه"><span aria-hidden="true" class="max-[640px]:hidden">چهارشنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">چ</span></span><span aria-label="پنجشنبه"><span aria-hidden="true" class="max-[640px]:hidden">پنجشنبه</span><span aria-hidden="true" class="hidden max-[640px]:inline">پ</span></span><span aria-label="جمعه"><span aria-hidden="true" class="max-[640px]:hidden">جمعه</span><span aria-hidden="true" class="hidden max-[640px]:inline">ج</span></span>
             </div>
-            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-grid max-[640px]:!min-w-0 max-[640px]:!gap-1" id="calGrid"></div>
           </div>
+          <section class="mt-4 hidden max-[640px]:block" aria-label="تسک‌های این ماه"><h2 class="mb-2 text-sm font-semibold">تسک‌های این ماه</h2><div id="mobileCalendarAgenda" class="flex flex-col gap-2"></div></section>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">تسک‌های خارج از این ماه (قابل کشیدن روی روزها)</div>
+        <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">تسک‌های خارج از این ماه</div>
           </div>
           <div class="cal-unscheduled-list" id="calUnscheduled"></div>
         </div>

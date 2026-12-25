@@ -1,14 +1,14 @@
 <section class="view" id="view-activity">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">فعالیت‌ها و تاریخچه کامل</h1>
             <p class="page-desc">خلاصه فعالیت‌ها و سابقه روزهای گذشته</p>
           </div>
         </div>
 
-        <div class="card !mb-[14px]">
-          <div class="card-head">
-            <div class="card-title">نقشه حرارتی سالانه</div>
+        <div class="card !mb-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">نقشه حرارتی سالانه</div>
             <select class="hm-year-select" data-grid="heatmapActivity" title="انتخاب سال شمسی"></select>
           </div>
           <div class="heatmap-wrap">
@@ -30,24 +30,24 @@
           </div>
         </div>
 
-        <div class="card !mb-[14px]">
-          <div class="report-range"><div><div class="card-title">گزارش فعالیت</div><div class="card-sub" id="reportPeriodText"></div></div><div class="range-pills"><button class="range-pill active" data-report="7" onclick="setReportRange(7)">۷ روز اخیر</button><button class="range-pill" data-report="30" onclick="setReportRange(30)">۳۰ روز اخیر</button></div></div>
+        <div class="card !mb-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="report-range"><div><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">گزارش فعالیت</div><div class="card-sub" id="reportPeriodText"></div></div><div class="range-pills"><button class="range-pill active" data-report="7" onclick="setReportRange(7)">۷ روز اخیر</button><button class="range-pill" data-report="30" onclick="setReportRange(30)">۳۰ روز اخیر</button></div></div>
           <div class="report-cards" id="reportMetrics"></div><div id="reportCompare" class="compare-wrap"></div>
           <div class="chart-top"><span class="card-sub">برای دیدن جزئیات، روی نمودار حرکت کن.</span><span class="card-sub" id="reportChartAvg"></span></div>
           <div class="line-chart-box"><div class="line-chart-svg-wrap" id="reportChartWrap"><svg class="line-chart-svg" id="reportChartSvg" viewBox="0 0 600 145" aria-label="نمودار فعالیت روزانه"></svg></div><div class="chart-labels-row" id="reportChartLabels"></div></div>
           <div class="card-sub !mt-[10px]">فعالیت شامل تسک‌ها و جلسات تمرکز ثبت‌شده است.</div>
         </div>
-        <div class="card !mb-[14px]">
-          <div class="card-head">
-            <div class="card-title">تاریخچه روزانه</div>
+        <div class="card !mb-[14px] flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">تاریخچه روزانه</div>
             <span class="card-sub">ثبت فعالیت‌ها به تفکیک روز، شامل تمرکز</span>
           </div>
           <div id="dailyHistoryContainer"></div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title">آرشیو تسک‌ها</div>
+        <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+          <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
+            <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">آرشیو تسک‌ها</div>
             <span class="card-sub"><span id="archivedCount">۰</span> مورد</span>
           </div>
           <p class="card-sub !mb-[10px]">خودِ تسک‌های تکمیل‌شده پس از ۳۰ روز از فهرست اصلی به اینجا منتقل می‌شوند؛ تاریخچه، ثبت فعالیت هر روز است.</p>

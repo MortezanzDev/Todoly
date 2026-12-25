@@ -3,8 +3,8 @@
   <div class="modal">
     <div class="modal-head">
       <div class="modal-title" id="modalTitle">ثبت تسک جدید</div>
-      <button class="icon-act" onclick="closeTaskModal()">
-        {{icon:close-circle}}
+      <button type="button" class="icon-act close-button" aria-label="بستن" onclick="closeTaskModal()">
+        <span class="inline-flex rotate-45">{{icon:add}}</span>
       </button>
     </div>
     <form onsubmit="saveTask(event)">

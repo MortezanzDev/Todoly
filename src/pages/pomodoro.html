@@ -1,12 +1,12 @@
 <section class="view" id="view-pomodoro">
-        <div class="page-head">
+        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]">
           <div>
             <h1 class="page-title">پومودورو</h1>
             <p class="page-desc">تایمر تمرکز</p>
           </div>
         </div>
         <div class="pomodoro-layout">
-          <div class="card pomo-stage">
+          <div class="card pomo-stage flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
             <div class="pomo-modes" id="pomoModes">
               <button class="pomo-mode active" data-min="25">تمرکز ۲۵ دقیقه</button>
               <button class="pomo-mode" data-min="5">استراحت ۵ دقیقه</button>
@@ -26,8 +26,8 @@
               </div>
             </div>
           </div>
-          <div class="card focus-queue">
-            <div class="card-head"><div><div class="card-title">تسک‌های آماده تمرکز</div><div class="card-sub">یکی از تسک‌ها را برای این نوبت انتخاب کن.</div></div></div>
+          <div class="card focus-queue flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
+            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]"><div><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">تسک‌های آماده تمرکز</div><div class="card-sub">یکی از تسک‌ها را برای این نوبت انتخاب کن.</div></div></div>
             <div id="focusQueueList" class="focus-queue-list"></div>
             <button class="btn btn-ghost focus-all" onclick="switchView('tasks')">مشاهده همه تسک‌ها</button>
           </div>

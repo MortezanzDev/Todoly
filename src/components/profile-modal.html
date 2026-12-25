@@ -3,8 +3,8 @@
   <div class="modal !max-w-[420px]">
     <div class="modal-head">
       <div class="modal-title">ویرایش پروفایل</div>
-      <button class="icon-act" onclick="closeProfileModal()">
-        {{icon:close-circle}}
+      <button type="button" class="icon-act close-button" aria-label="بستن" onclick="closeProfileModal()">
+        <span class="inline-flex rotate-45">{{icon:add}}</span>
       </button>
     </div>
     <form onsubmit="saveProfileModal(event)">

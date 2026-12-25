@@ -13,7 +13,7 @@ async function waitForServer(child) {
   throw new Error('Vite preview did not start');
 }
 
-test('production build: routes, data, icons, search, privacy and unsaved notes', { timeout: 60000 }, async () => {
+test('production build: routes, data, icons, search, mobile navigation and unsaved notes', { timeout: 60000 }, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '5197', '--strictPort'], { stdio: 'ignore' });
   let browser;
   try {
@@ -22,6 +22,7 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     const errors = [];
+    await page.addInitScript(() => sessionStorage.setItem('todoly-privacy', '1'));
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-dashboard.active');
@@ -32,7 +33,11 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
       assert.equal(await page.locator('#pageOutlet .view').count(), 1);
       assert.equal(await page.locator('.view.active').getAttribute('id'), `view-${route}`);
     }
-    await page.locator('#quickAdd').click();
+    assert.equal(await page.locator('#privacyToggle, #quickAdd').count(), 0);
+    assert.equal(await page.locator('body').evaluate(el => el.classList.contains('privacy-on')), false);
+    assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), false);
+    await page.locator('.nav-btn[data-view="tasks"]').click();
+    await page.locator('#view-tasks button[onclick="openTaskModal()"]').click();
     const selectButton = page.locator('#taskCat').locator('..').locator('button');
     assert.equal(await selectButton.locator('svg').getAttribute('data-icon'), 'arrow-down-02');
     await selectButton.click();
@@ -66,14 +71,8 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks.length === 1);
     await page.locator('.nav-btn[data-view="tasks"]').click();
     assert.match(await page.locator('#fullTaskList').innerText(), /Build test task/);
-    await page.locator('#privacyToggle').click();
-    assert.doesNotMatch(await page.locator('#fullTaskList').innerText(), /Build test task/);
-    await page.locator('.nav-btn[data-view="dashboard"]').click();
-    await page.locator('.nav-btn[data-view="tasks"]').click();
-    assert.doesNotMatch(await page.locator('#fullTaskList').innerText(), /Build test task/);
-    await page.locator('#privacyToggle').click();
-    assert.match(await page.locator('#fullTaskList').innerText(), /Build test task/);
     await page.locator('#searchInput').click();
+    assert.equal(await page.locator('#searchModal button[aria-label="بستن جستجو"] svg').getAttribute('data-icon'), 'add');
     await page.locator('#advSearchInput').fill('Build test');
     assert.match(await page.locator('#advSearchResults').innerText(), /Build test task/);
     await page.evaluate(() => window.closeSearchModal());
@@ -126,6 +125,23 @@ test('production build: routes, data, icons, search, privacy and unsaved notes',
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-tasks.active');
     assert.equal(await page.locator('#pageOutlet .view').count(), 1);
+    assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), true);
+    assert.equal(await page.locator('[data-mobile-view="tasks"]').getAttribute('aria-current'), 'page');
+    await page.locator('[data-mobile-view="calendar"]').click();
+    assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-calendar');
+    assert.equal(await page.locator('[data-mobile-view="calendar"]').getAttribute('aria-current'), 'page');
+    assert.ok(await page.locator('#calGrid').evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.match(await page.locator('#mobileCalendarAgenda').innerText(), /Build test task/);
+    await page.locator('#mobileCalendarAgenda button').first().click();
+    assert.equal(await page.locator('#taskModal').isVisible(), true);
+    await page.locator('#taskModal button[aria-label="بستن"]').click();
+    await page.locator('#mobileQuickAdd').click();
+    assert.equal(await page.locator('#taskModal').isVisible(), true);
+    await page.locator('#taskModal button[aria-label="بستن"]').click();
+    assert.equal(await page.locator('#taskModal').isVisible(), false);
+    await page.setViewportSize({ width: 320, height: 700 });
+    assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

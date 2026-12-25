@@ -23,8 +23,8 @@
       .main { @apply mr-0; @apply w-full; }
       .mobile-menu-btn { @apply grid; }
       .sidebar-handle { @apply hidden !important; }
-      .grid-top { grid-template-columns: 1fr; }
-      .grid-three { grid-template-columns: repeat(2, minmax(0,1fr)); }
+
+
       .pomodoro-layout { grid-template-columns: 1fr; }
     }
 
@@ -35,7 +35,7 @@
       .search-wrap { @apply w-full; }
       .kbd { @apply hidden; }
       .search-wrap input { @apply pl-[12px]; }
-      .grid-three { grid-template-columns: 1fr; }
+
       .row-2 { grid-template-columns: 1fr; }
       .page-title { @apply text-[length:1.2rem]; }
       .task-card { @apply py-[11px] px-[12px]; @apply gap-[9px]; }
@@ -305,3 +305,35 @@
     .pomo-action-stack .pomo-select { @apply w-full; @apply max-w-none; @apply min-h-[44px]; @apply border-ui-border; @apply bg-transparent; }
     .pomo-action-stack .pomo-controls { @apply w-full; @apply max-w-none; @apply m-0; }
     @media(max-width:640px) { .appearance-compact { grid-template-columns:1fr; } .appearance-modes { justify-self:start; } .pomo-ring-zone { @apply py-[28px] px-0; } }
+
+/* Mobile navigation states; layout utilities are in the markup. */
+.mobile-nav-item svg { width: 22px; height: 22px; }
+.mobile-nav-add svg { width: 26px; height: 26px; }
+.mobile-nav-item.is-active { background: var(--elevated); color: var(--text); }
+.mobile-nav-add { color: var(--accent-ink, #08090b); }
+@media (max-width: 980px) {
+  .content { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .search-wrap { max-width: 100%; }
+  .search-wrap input { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .modal { max-height: min(92dvh, 92vh); overscroll-behavior: contain; }
+  .task-actions .icon-act { min-width: 44px; min-height: 44px; }
+}
+
+/* Compact calendar on touch-sized screens; its agenda retains full task titles. */
+.close-button { min-width: 44px; min-height: 44px; }
+.close-button svg { width: 22px; height: 22px; }
+@media (max-width: 640px) {
+  .cal-grid, .cal-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-cell { min-width: 0; min-height: 48px; padding: 4px; align-items: center; justify-content: center; }
+  .cal-cell:not(.empty):has(.cal-task-pill)::after { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .cal-grid .cal-task-pill, .cal-grid .cal-more { display: none; }
+  .cal-unscheduled-list .cal-task-pill { min-height: 44px; max-width: 100%; text-align: right; }
+}
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .page-desc, .field label, .card-sub { font-size: 0.875rem; }
+  .btn { min-height: 44px; }
+  .day-chip { min-width: 40px; min-height: 44px; }
+}
