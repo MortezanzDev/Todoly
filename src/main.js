@@ -25,6 +25,7 @@ import notesPage from './pages/notes.html?raw';
 import trashPage from './pages/trash.html?raw';
 import settingsPage from './pages/settings.html?raw';
 import { initializeTodoly } from './features/todoly/app.js';
+import { mountBackupPanel } from './features/settings/backup-panel.jsx';
 import { createPageManager } from './features/navigation/page-manager.js';
 import { startRouter } from './features/navigation/routes.js';
 
@@ -32,6 +33,12 @@ const pages=[dashboardPage,tasksPage,calendarPage,routinesPage,pomodoroPage,acti
 const shell = appShell.replace('<!-- PAGE_OUTLET -->', pages.join('\n'));
 const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, activityTooltip, toast];
 document.body.innerHTML = renderIcons([shell, ...overlays].join('\n'));
+// Mount before legacy initialization so settings remains available on detached routes.
+mountBackupPanel(document.getElementById('settings-backup-root'), {
+  onExport: () => window.exportJSON(),
+  onImport: event => window.importJSON(event),
+  onReset: () => window.resetAll()
+});
 const pageManager = createPageManager(document.getElementById('pageOutlet'));
 initializeTodoly({ pages: pageManager });
 startRouter();

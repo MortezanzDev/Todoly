@@ -24,22 +24,7 @@
             </div>
             <div class="field"><label for="toastDuration">مدت نمایش پیام‌ها</label><select class="select" id="toastDuration"><option value="2300">کوتاه</option><option value="4000">متوسط</option><option value="6000">طولانی</option></select></div><div class="field"><label for="backupFrequency">یادآوری پشتیبان‌گیری</label><select class="select" id="backupFrequency"><option value="off">خاموش</option><option value="daily">روزانه</option><option value="weekly">هفتگی</option><option value="monthly">ماهانه</option></select><p class="card-sub">یادآوری فقط هنگام باز بودن برنامه نمایش داده می‌شود.</p></div><button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
           </div>
-          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
-            <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
-              <div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">پشتیبان‌گیری واقعی (JSON)</div>
-            </div>
-            <p class="!text-[0.8rem] !text-ui-secondary !mb-[14px]">
-              اطلاعات شما در <code>localStorage</code> مرورگر ذخیره می‌شود و با بستن مرورگر پاک نمی‌شود.
-            </p>
-            <div class="!flex !gap-[8px] !flex-wrap">
-              <button class="btn btn-primary" onclick="exportJSON()">دانلود فایل پشتیبان</button>
-              <label class="btn btn-ghost !cursor-pointer">
-                بازیابی از فایل
-                <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
-              </label>
-              <button class="btn btn-ghost !text-ui-danger !border-[rgba(239,68,68,0.3)]" onclick="resetAll()">حذف کامل داده‌ها</button>
-            </div>
-          </div>
+          <div id="settings-backup-root" class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]"></div>
         </div>
 
         <!-- Appearance -->

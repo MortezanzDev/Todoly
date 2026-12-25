@@ -31,6 +31,10 @@ npm run test:unit               # فقط تست واحد، بدون مرورگر
 - `src/components/` — پوسته، دیالوگ‌ها و اجزای مشترک.
 - `src/features/navigation/` — مسیرهای هش و مدیریت صفحهٔ فعال.
 - `src/features/calendar/`, `recurrence/`, `routines/`, `search/`, `profile/`, `appearance/` — ماژول‌های مستقل قابلیت‌ها.
+- `src/features/storage/` — ساخت و خواندن دادهٔ محلی و سازگاری با داده‌ها و بکاپ‌های قبلی.
+- `src/features/notes/` — پاک‌سازی محتوای یادداشت.
+- `src/features/settings/backup-panel.jsx` — نخستین بخش React: رابط پشتیبان‌گیری در تنظیمات؛ سایر بخش‌ها هنوز با رابط قبلی اجرا می‌شوند.
+- `src/features/recurrence/activate.js` — فعال‌سازی تسک‌های تکراری.
 - `src/features/todoly/app.js` — کنترلر قدیمی باقی‌مانده برای تسک‌ها، یادداشت‌ها، هدف‌ها و تایمر. این بخش هنوز نیاز به تفکیک بیشتر دارد.
 - `src/shared/` — ابزارهای تاریخ، آیکون و DOM.
 - `src/styles/` — استایل‌های تفکیک‌شده با ترتیب cascade اصلی و نقطهٔ ورود Tailwind.
