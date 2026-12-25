@@ -19,7 +19,7 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
     window.AudioContext=FakeAudio;window.webkitAudioContext=FakeAudio;
   });
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base,{waitUntil:'domcontentloaded'});
-  await page.locator('#mobileQuickAdd').click();
+  await page.locator('#mobileQuickAdd').click(); await page.locator('[data-quick-add-option=task]').click();
   await page.locator('#taskTitle').fill('تست محافظت');
   await page.locator('#taskExtra summary').click();
   await page.locator('#taskModal .modal').evaluate(el=>el.scrollTop=el.scrollHeight);
@@ -31,7 +31,7 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
   assert.ok(await page.evaluate(()=>window.__tones>0));
   assert.match(await page.locator('#toastMsg').innerText(),/ذخیره شد/);
   assert.equal(await page.locator('#taskModal').evaluate(e=>e.classList.contains('open')),false);
-  await page.locator('#mobileQuickAdd').click(); await page.locator('#taskTitle').fill('خطای ذخیره');
+  await page.locator('#mobileQuickAdd').click(); await page.locator('[data-quick-add-option=task]').click(); await page.locator('#taskTitle').fill('خطای ذخیره');
   await page.evaluate(()=>{window.__setItem=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError');};});
   await page.locator('#taskModal form').evaluate(f=>f.requestSubmit());
   assert.equal(await page.locator('#taskModal').evaluate(e=>e.classList.contains('open')),true);
