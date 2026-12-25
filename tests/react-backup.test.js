@@ -24,7 +24,7 @@ test('React backup panel survives navigation and preserves legacy data and confi
     await page.route('https://cdn.jsdelivr.net/**', route=>route.abort());
     await page.addInitScript(() => {
       sessionStorage.setItem('todoly-privacy', '1');
-      localStorage.setItem('taskbit_v3_clean', JSON.stringify({version:3,tasks:[{id:'legacy-task',title:'Legacy task',completed:false}],notes:[{id:'legacy-note',title:'Legacy note',content:'<p>kept</p>'}],routines:[],goals:[],trash:[],settings:{userName:'Legacy User',userHandle:'@legacy',dailyGoal:5}}));
+      if (!localStorage.getItem('taskbit_v3_clean')) localStorage.setItem('taskbit_v3_clean', JSON.stringify({version:3,tasks:[{id:'legacy-task',title:'Legacy task',completed:false}],notes:[{id:'legacy-note',title:'Legacy note',content:'<p>kept</p>'}],routines:[],goals:[],trash:[],settings:{userName:'Legacy User',userHandle:'@legacy',dailyGoal:5}}));
     });
     await page.goto(base, {waitUntil:'domcontentloaded'});
     await page.waitForSelector('#view-dashboard.active');
@@ -55,6 +55,12 @@ test('React backup panel survives navigation and preserves legacy data and confi
     assert.equal(saved.tasks[0].id,'imported-task');
     assert.equal(saved.notes[0].id,'imported-note');
     assert.equal(saved.settings.userName,'Imported');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#view-settings.active');
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('taskbit_v3_clean')).notes[0].id), 'imported-note');
+    await page.getByRole('button',{name:'حذف کامل داده‌ها'}).click();
+    await page.locator('[data-confirm-accept]').click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks.length), 0);
     assert.deepEqual(errors, []);
   } finally { await browser?.close(); server.kill('SIGTERM'); }
 });
