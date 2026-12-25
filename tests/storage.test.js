@@ -48,3 +48,14 @@ test('recurring activation preserves unfinished occurrences and creates the next
   assert.equal(activateRecurringTasks(state, '2026-12-26'), false);
   assert.equal(state.tasks.length, 2);
 });
+
+test('goal completion model respects explicit completion and legacy progress', async () => {
+  const { goalIsComplete, goalBounds } = await import('../src/features/goals/model.js');
+  assert.equal(goalIsComplete({ completed: false, progress: 10, target: 5 }), false);
+  assert.equal(goalIsComplete({ completed: true }), true);
+  assert.equal(goalIsComplete({ progress: 5, target: 5 }), true);
+  assert.equal(goalIsComplete({ progress: 0, target: 0 }), false);
+  const bounds = goalBounds('month');
+  assert.match(bounds.start, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(bounds.start <= bounds.end);
+});

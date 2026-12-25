@@ -22,7 +22,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
     const errors = [];
-    await page.addInitScript(() => sessionStorage.setItem('todoly-privacy', '1'));
+    await page.addInitScript(() => { sessionStorage.setItem('todoly-privacy', '1'); localStorage.setItem('todoly_onboarding_done_v1', '1'); });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-dashboard.active');
@@ -125,7 +125,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('[data-appearance-mode="dark"]').click();
     assert.equal(await page.locator('html').getAttribute('data-appearance'), 'dark');
     await page.locator('#setName').fill('Test user');
-    await page.locator('button[onclick="saveSettings()"]').click();
+    await page.getByRole('button', { name: 'ذخیره تنظیمات' }).click();
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).settings.userName), 'Test user');
     await page.locator('.nav-btn[data-view="notes"]').click();
     await page.locator('#noteTitle').fill('Unsaved note');
@@ -232,6 +232,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.deepEqual(errors, []);
     // Friday creation and reopening with an overdue manually moved occurrence.
     const recPage = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC' });
+    await recPage.addInitScript(() => localStorage.setItem('todoly_onboarding_done_v1', '1'));
     await recPage.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await recPage.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
     await recPage.goto(base, { waitUntil: 'domcontentloaded' });
@@ -298,6 +299,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.close();
     // Exercise both the tap-to-move alternative and real touch drag, then desktop HTML5 drag.
     const dragPage = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true, isMobile: true });
+    await dragPage.addInitScript(() => localStorage.setItem('todoly_onboarding_done_v1', '1'));
     await dragPage.route('https://cdn.jsdelivr.net/**', route => route.abort());
     await dragPage.goto(base, { waitUntil: 'domcontentloaded' });
     await dragPage.locator('#mobileQuickAdd').click();

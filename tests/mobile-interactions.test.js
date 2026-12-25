@@ -13,6 +13,7 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
   browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:320,height:700},hasTouch:true,isMobile:true});
   await page.addInitScript(()=>{
+    localStorage.setItem('todoly_onboarding_done_v1','1');
     localStorage.setItem('todoly_sound_v2','true'); window.__tones=0;
     class FakeAudio {constructor(){this.state='running';this.currentTime=0;this.destination={};} resume(){return Promise.resolve();}createOscillator(){window.__tones++;return {type:'',frequency:{setValueAtTime(){}},connect(){},start(){},stop(){}};}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}}
     window.AudioContext=FakeAudio;window.webkitAudioContext=FakeAudio;
@@ -51,7 +52,7 @@ test('mobile draft guards, save sound, folder counts and persistent actions', {t
   await page.locator('button[onclick="saveNote()"]').click();assert.match(await page.locator('#noteFolderFilter').innerText(),/پوشه آزمایشی.*۲/);
   await page.evaluate(()=>window.switchView('settings'));await page.locator('#setName').fill('تغییر ذخیره نشده');
   await page.locator('[data-mobile-view="tasks"]').click();await page.locator('[data-confirm-cancel]').click();assert.equal(await page.locator('#view-settings').isVisible(),true);
-  await page.locator('button[onclick="saveSettings()"]').click();assert.match(await page.locator('#toastMsg').innerText(),/تنظیمات ذخیره شد/);
+  await page.getByRole('button', { name: 'ذخیره تنظیمات' }).click();assert.match(await page.locator('#toastMsg').innerText(),/تنظیمات ذخیره شد/);
   const err=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(err,false);assert.deepEqual(errors,[]);
  } finally {await browser?.close();server.kill('SIGTERM');}
 });
