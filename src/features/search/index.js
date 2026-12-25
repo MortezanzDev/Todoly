@@ -55,7 +55,7 @@ export function createTaskSearch({ getElement, getState, openTaskModal, icons })
 
     countEl.textContent = `${fa(list.length)} نتیجه`;
     if (list.length === 0) {
-      box.innerHTML = `<div class="empty">نتیجه‌ای یافت نشد.</div>`;
+      box.innerHTML = `<div class="empty-state empty-state-compact"><strong>نتیجه‌ای پیدا نشد</strong><p>عبارت جستجو یا فیلترها را تغییر بده.</p></div>`;
       return;
     }
     box.innerHTML = '';

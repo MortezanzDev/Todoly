@@ -36,7 +36,7 @@ export function createRoutines({ getElement, getState, persist, renderDashboard,
     const box = getElement('routinesList');
     if (!box) return;
     if (!getState().routines || getState().routines.length === 0) {
-      box.innerHTML = `<div class="empty">هنوز روتینی نساخته‌اید.</div>`;
+      box.innerHTML = `<div class="empty-state"><strong>هنوز روتینی نداری</strong><p>نام روتین و تسک‌هایش را در فرم ساخت روتین وارد کن.</p></div>`;
       return;
     }
     box.innerHTML = getState().routines.map(r => `

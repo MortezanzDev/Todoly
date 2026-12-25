@@ -2,7 +2,7 @@
 <div class="modal-bg" id="taskModal">
   <div class="modal">
     <div class="modal-head">
-      <div class="modal-title" id="modalTitle">ثبت تسک جدید</div>
+      <div class="modal-title" id="modalTitle" tabindex="-1">ثبت تسک جدید</div>
       <button type="button" class="icon-act close-button" aria-label="بستن" onclick="closeTaskModal()">
         <span class="inline-flex rotate-45">{{icon:add}}</span>
       </button>
@@ -14,10 +14,6 @@
       <div class="field">
         <label>عنوان تسک *</label>
         <input type="text" class="input" id="taskTitle" placeholder="مثلاً: دویدن صبحگاهی" required />
-      </div>
-      <div class="field">
-        <label>توضیحات کوتاه</label>
-        <input type="text" class="input" id="taskDesc" placeholder="اختیاری..." />
       </div>
 
       <div class="row-2">
@@ -66,8 +62,23 @@
         <input type="number" class="input" id="taskInterval" min="2" max="365" value="2" />
       </div>
 
-      <div class="row-2">
-        <div class="field">
+      <div class="field">
+          <label>تاریخ سررسید (شمسی)</label>
+          <button type="button" class="jalali-trigger" onclick="openJalaliPicker('taskDue','jalaliTriggerText')">
+            <span id="jalaliTriggerText">امروز</span>
+            {{icon:calendar}}
+          </button>
+        </div>
+
+      <details class="task-extra" id="taskExtra">
+        <summary><span>جزئیات بیشتر</span><small>توضیحات، اولویت و زیرتسک‌ها</small></summary>
+        <div class="task-extra-body">
+      <div class="field">
+        <label>توضیحات کوتاه</label>
+        <input type="text" class="input" id="taskDesc" placeholder="اختیاری..." />
+      </div>
+
+      <div class="field">
           <label>اولویت</label>
           <select class="select" id="taskPrio">
             <option value="high">بالا</option>
@@ -75,14 +86,6 @@
             <option value="low">پایین</option>
           </select>
         </div>
-        <div class="field">
-          <label>تاریخ سررسید (شمسی)</label>
-          <button type="button" class="jalali-trigger" onclick="openJalaliPicker('taskDue','jalaliTriggerText')">
-            <span id="jalaliTriggerText">امروز</span>
-            {{icon:calendar}}
-          </button>
-        </div>
-      </div>
 
       <div class="field" id="recurrenceEndField" style="display:none;">
         <label>پایان تکرار (اختیاری)</label>
@@ -101,6 +104,9 @@
         </div>
         <div class="draft-list" id="draftList"></div>
       </div>
+
+        </div>
+      </details>
 
       <div class="task-form-actions">
         <button type="submit" class="btn btn-primary">ذخیره</button>

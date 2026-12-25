@@ -1,16 +1,19 @@
     /* Modal */
     .modal-bg {
       @apply fixed; @apply inset-0; @apply bg-[rgba(0,0,0,0.74)];
-      backdrop-filter: blur(4px); @apply hidden; @apply items-center;
+      backdrop-filter: blur(4px); @apply flex; @apply items-center;
       @apply justify-center; @apply z-[150]; @apply p-[14px];
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .2s ease, visibility 0s linear .2s;
     }
-    .modal-bg.open { @apply flex; }
+    .modal-bg.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s ease, visibility 0s; }
     .modal {
       @apply bg-ui-card; @apply border border-solid border-ui-border-strong; @apply rounded-[16px];
       @apply w-full; @apply max-w-[480px]; @apply max-h-[92vh]; @apply overflow-y-auto;
       @apply p-[20px]; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-      animation: popIn 0.2s cubic-bezier(0.22,1,0.36,1);
+      transform: translateY(12px) scale(.98); transition: transform .2s cubic-bezier(.22,1,.36,1);
     }
+    .modal-bg.open .modal { transform: translateY(0) scale(1); }
     .modal-head { @apply flex; @apply items-center; @apply justify-between; @apply mb-[14px]; }
     .modal-title { @apply text-[length:1rem]; @apply font-bold; }
 
@@ -48,15 +51,18 @@
 
     .jalali-popover {
       @apply fixed; @apply inset-0; @apply bg-[rgba(0,0,0,0.6)]; @apply z-[180];
-      @apply hidden; @apply items-center; @apply justify-center; @apply p-[12px];
+      @apply flex; @apply items-center; @apply justify-center; @apply p-[12px];
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .2s ease, visibility 0s linear .2s;
     }
-    .jalali-popover.open { @apply flex; }
+    .jalali-popover.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .2s ease, visibility 0s; }
     .jalali-cal {
       @apply bg-ui-card; @apply border border-solid border-ui-border-strong; @apply rounded-[14px];
       @apply p-[16px]; @apply w-full; @apply max-w-[320px];
       box-shadow: 0 20px 50px rgba(0,0,0,0.7); direction: rtl;
-      animation: popIn 0.18s cubic-bezier(0.22,1,0.36,1);
+      transform: translateY(10px) scale(.98); transition: transform .2s cubic-bezier(.22,1,.36,1);
     }
+    .jalali-popover.open .jalali-cal { transform: none; }
     .jalali-head { @apply flex; @apply items-center; @apply justify-between; @apply mb-[12px]; }
     .jalali-month-title { @apply font-bold; @apply text-[length:0.94rem]; @apply text-ui-text; }
     .jalali-nav-btn {

@@ -138,3 +138,21 @@ select option { @apply bg-ui-surface; @apply text-ui-text; }
 .toast-progress { height: 100%; width: 100%; background: var(--toast-tone); transform-origin: right; }
 @keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media(prefers-reduced-motion:reduce) { .toast-progress { animation: none !important; } }
+
+/* Compact task form: optional details remain available without crowding the screen. */
+.task-extra { border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; background: var(--surface); }
+.task-extra summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; cursor: pointer; font-size: .84rem; font-weight: 600; list-style: none; }
+.task-extra summary::-webkit-details-marker { display: none; }
+.task-extra summary::after { content: '+'; color: var(--accent); font-size: 20px; line-height: 1; }
+.task-extra[open] summary::after { content: '−'; }
+.task-extra summary small { color: var(--text-muted, #969da8); font-weight: 400; font-size: .72rem; margin-inline-start: auto; }
+.task-extra-body { padding: 0 12px 2px; }
+.task-extra summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+@media (max-width: 360px) { .task-extra summary small { display: none; } }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 32px 20px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text); }
+.empty-state strong { font-size: .9rem; }
+.empty-state p { color: var(--text-muted, #969da8); font-size: .8rem; line-height: 1.8; margin: 0; }
+.empty-state .btn { margin-top: 4px; }
+.empty-state-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-dim); color: var(--accent); }
+.empty-state-icon svg { width: 21px; height: 21px; }
+.empty-state-compact { padding: 20px 12px; }

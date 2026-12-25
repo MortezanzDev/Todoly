@@ -308,7 +308,7 @@
 
 /* Mobile navigation states; layout utilities are in the markup. */
 .mobile-nav-item svg { width: 22px; height: 22px; }
-.mobile-nav-add svg { width: 26px; height: 26px; }
+.mobile-nav-add svg { width: 32px; height: 32px; }
 .mobile-nav-item.is-active { background: var(--elevated); color: var(--text); }
 .mobile-nav-add { color: var(--accent-ink, #08090b); }
 @media (max-width: 980px) {
@@ -326,9 +326,12 @@
 .close-button svg { width: 26px; height: 26px; }
 @media (max-width: 640px) {
   .cal-grid, .cal-weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .cal-cell { min-width: 0; min-height: 48px; padding: 4px; align-items: center; justify-content: center; }
-  .cal-cell:not(.empty):has(.cal-task-pill)::after { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
-  .cal-grid .cal-task-pill, .cal-grid .cal-more { display: none; }
+  #view-calendar .calendar-month-card { padding: 10px; }
+  .cal-scroll { overflow-x: hidden; }
+  .cal-cell { min-width: 0; min-height: 88px; padding: 3px 2px; gap: 3px; align-items: stretch; justify-content: flex-start; border-radius: 6px; }
+  .cal-day-num { text-align: center; }
+  .cal-grid .cal-task-pill { display: block; width: 100%; min-width: 0; padding: 2px; font-size: 10px; line-height: 1.2; text-align: right; white-space: normal; overflow-wrap: anywhere; max-height: 28px; }
+  .cal-grid .cal-more { display: block; font-size: 9px; line-height: 1.2; overflow-wrap: anywhere; }
   .cal-unscheduled-list .cal-task-pill { min-height: 44px; max-width: 100%; text-align: right; }
 }
 @media (max-width: 640px) {
@@ -339,7 +342,7 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .mobile-bottom-nav { background: color-mix(in srgb, var(--card) 46%, transparent); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
+  .mobile-bottom-nav { background: color-mix(in srgb, var(--card) 28%, transparent); -webkit-backdrop-filter: blur(20px) saturate(150%); backdrop-filter: blur(20px) saturate(150%); }
 }
 
 .calendar-agenda-row, .calendar-outside-row { display: flex; align-items: center; gap: 6px; min-width: 0; }

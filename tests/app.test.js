@@ -27,6 +27,14 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-dashboard.active');
     assert.ok(await page.locator('svg[data-icon="home"]').count());
+    const manifestLink = await page.locator('link[rel="manifest"]').getAttribute('href');
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+    const manifest = await (await fetch(new URL(manifestLink, base))).json();
+    assert.equal(manifest.display, 'standalone');
+    assert.deepEqual(manifest.icons.map(i => i.sizes), ['192x192', '512x512', '512x512']);
+    assert.equal(manifest.icons[2].purpose, 'maskable');
+    assert.equal((await fetch(new URL(appleIcon, base))).headers.get('content-type'), 'image/png');
+    for (const icon of manifest.icons) assert.equal((await fetch(new URL(icon.src, new URL(manifestLink, base)))).headers.get('content-type'), 'image/png');
     assert.equal(await page.locator('#pageOutlet .view').count(), 1);
     for (const route of ['tasks','today','calendar','routines','pomodoro','activity','goals','notes','trash','settings','dashboard']) {
       await page.locator(`.nav-btn[data-view="${route}"]`).click();
@@ -37,7 +45,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('body').evaluate(el => el.classList.contains('privacy-on')), false);
     assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), false);
     await page.locator('.nav-btn[data-view="tasks"]').click();
-    await page.locator('#view-tasks button[onclick="openTaskModal()"]').click();
+    assert.match(await page.locator('#fullTaskList').innerText(), /اولین تسک/);
+    await page.locator('#view-tasks button[onclick="openTaskModal()"]').first().click();
     const selectButton = page.locator('#taskCat').locator('..').locator('button');
     assert.equal(await selectButton.locator('svg').getAttribute('data-icon'), 'arrow-down-02');
     await selectButton.click();
@@ -71,6 +80,9 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks.length === 1);
     await page.locator('.nav-btn[data-view="tasks"]').click();
     assert.match(await page.locator('#fullTaskList').innerText(), /Build test task/);
+    await page.locator('#statusTabs [data-filter="starred"]').click();
+    assert.match(await page.locator('#fullTaskList').innerText(), /با این فیلتر/);
+    await page.locator('#statusTabs [data-filter="all"]').click();
     await page.locator('#searchInput').click();
     assert.equal(await page.locator('#searchModal button[aria-label="بستن جستجو"] svg').getAttribute('data-icon'), 'add');
     await page.locator('#advSearchInput').fill('Build test');
@@ -138,6 +150,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('#pageOutlet .view').count(), 1);
     assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), true);
     assert.equal(await page.locator('[data-mobile-view="tasks"]').getAttribute('aria-current'), 'page');
+    assert.deepEqual(await page.locator('.mobile-bottom-nav > button').evaluateAll(nodes => nodes.map(n => n.dataset.mobileView || 'add')), ['dashboard','tasks','add','calendar','settings']);
+    assert.equal(await page.locator('.mobile-nav-add svg').evaluate(el => getComputedStyle(el).width), '32px');
     const taskCard = page.locator('#fullTaskList .task-card').filter({ hasText: 'Build test task' });
     assert.equal(await taskCard.locator('.task-actions').evaluate(el => getComputedStyle(el).flexDirection), 'column');
     assert.equal(await taskCard.locator('.task-actions button[aria-label="ویرایش"]').count(), 0);
@@ -148,6 +162,9 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await taskCard.locator('.task-main').click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
     await page.locator('#taskModal button[aria-label="بستن"]').click();
+    assert.equal(await page.locator('#taskModal').evaluate(el => el.classList.contains('open')), false);
+    assert.match(await page.locator('#taskModal').evaluate(el => getComputedStyle(el).transitionDuration), /0\.2s/);
+    await page.locator('#taskModal').waitFor({ state: 'hidden' });
     await taskCard.locator('.check-btn').click();
     assert.equal(await page.locator('#taskModal').isVisible(), false);
     assert.equal(await page.locator('#toast').getAttribute('data-variant'), 'success');
@@ -164,11 +181,12 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('#toast').getAttribute('data-variant'), 'success');
     await page.locator('#toastClose').click();
     assert.equal(await page.locator('#toast').evaluate(el => el.classList.contains('show')), false);
-    assert.ok((await page.locator('.mobile-bottom-nav').boundingBox()).width <= 326);
+    assert.ok((await page.locator('.mobile-bottom-nav').boundingBox()).width <= 294);
     await page.locator('[data-mobile-view="calendar"]').click();
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-calendar');
     assert.equal(await page.locator('[data-mobile-view="calendar"]').getAttribute('aria-current'), 'page');
     assert.ok(await page.locator('#calGrid').evaluate(el => el.scrollWidth <= el.clientWidth));
+    assert.equal(await page.locator('#calGrid .cal-task-pill').first().isVisible(), true);
     assert.match(await page.locator('#mobileCalendarAgenda').innerText(), /Build test task/);
     await page.locator('#mobileCalendarAgenda button').first().click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
@@ -176,10 +194,12 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('#mobileQuickAdd').click();
     assert.equal(await page.locator('#taskModal').isVisible(), true);
     await page.locator('#taskModal button[aria-label="بستن"]').click();
+    await page.locator('#taskModal').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#taskModal').isVisible(), false);
     await page.setViewportSize({ width: 320, height: 700 });
     assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.ok(await page.locator('#calGrid').evaluate(el => el.scrollWidth <= el.clientWidth));
     assert.deepEqual(errors, []);
     // Friday creation and reopening with an overdue manually moved occurrence.
     const recPage = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC' });
@@ -187,6 +207,14 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.clock.setFixedTime(new Date('2026-12-25T12:00:00Z'));
     await recPage.goto(base, { waitUntil: 'domcontentloaded' });
     await recPage.locator('#mobileQuickAdd').click();
+    assert.equal(await recPage.locator('#taskExtra').evaluate(el => el.open), false);
+    await recPage.waitForTimeout(80);
+    assert.equal(await recPage.evaluate(() => document.activeElement.id), 'modalTitle');
+    await recPage.locator('#taskExtra summary').click();
+    await recPage.locator('#taskDesc').fill('Extra detail');
+    await recPage.locator('#subInput').fill('First step');
+    await recPage.locator('button[onclick="addDraftSub()"]').click();
+    await recPage.locator('#taskExtra summary').click();
     await recPage.locator('#taskTitle').fill('Weekly plan');
     await recPage.locator('#taskRepeat').locator('..').locator('button').click();
     await recPage.locator('#tdSelectList [role="option"]').filter({ hasText: 'روزهای خاص هفته' }).click();
@@ -196,6 +224,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.locator('#taskModal form').evaluate(form => form.requestSubmit());
     let state = await recPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')));
     assert.equal(state.tasks[0].dueDate, '2026-12-27');
+    assert.equal(state.tasks[0].desc, 'Extra detail');
+    assert.equal(state.tasks[0].subtasks[0].title, 'First step');
     await recPage.evaluate(() => { const s = JSON.parse(localStorage.getItem('taskbit_v3_clean')); s.tasks[0].dueDate = '2026-12-20'; localStorage.setItem('taskbit_v3_clean', JSON.stringify(s)); });
     await recPage.reload({ waitUntil: 'domcontentloaded' });
     state = await recPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')));
@@ -203,6 +233,10 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await recPage.locator('[data-mobile-view="tasks"]').click();
     await recPage.locator('#fullTaskList .task-edit-trigger').click();
     assert.equal(await recPage.locator('#taskDue').inputValue(), '2026-12-20');
+    assert.equal(await recPage.locator('#taskExtra').evaluate(el => el.open), false);
+    await recPage.locator('#taskExtra summary').click();
+    assert.equal(await recPage.locator('#taskDesc').inputValue(), 'Extra detail');
+    assert.match(await recPage.locator('#draftList').innerText(), /First step/);
     assert.equal(await recPage.locator('#alignRecurrenceDate').isVisible(), false); // already a Sunday
     await recPage.locator('#taskModal button[aria-label="بستن"]').click();
     // Existing mismatched data stays intact until the user explicitly aligns it.
