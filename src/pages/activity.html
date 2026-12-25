@@ -1,0 +1,56 @@
+<section class="view" id="view-activity">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">فعالیت‌ها و تاریخچه کامل</h1>
+            <p class="page-desc">خلاصه فعالیت‌ها و سابقه روزهای گذشته</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <div class="card-title">نقشه حرارتی سالانه</div>
+            <select class="hm-year-select" data-grid="heatmapActivity" title="انتخاب سال شمسی"></select>
+          </div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-inner">
+              <div class="heatmap-grid" id="heatmapActivity"></div>
+              <div class="heatmap-footer">
+                <span id="heatmapActivity-info">—</span>
+                <div class="heatmap-legend">
+                  <span>کم</span>
+                  <span class="lg" style="background:#161a21;border:1px solid #1c212a"></span>
+                  <span class="lg hm1"></span>
+                  <span class="lg hm2"></span>
+                  <span class="lg hm3"></span>
+                  <span class="lg hm4"></span>
+                  <span>زیاد</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="report-range"><div><div class="card-title">گزارش فعالیت</div><div class="card-sub" id="reportPeriodText"></div></div><div class="range-pills"><button class="range-pill active" data-report="7" onclick="setReportRange(7)">۷ روز اخیر</button><button class="range-pill" data-report="30" onclick="setReportRange(30)">۳۰ روز اخیر</button></div></div>
+          <div class="report-cards" id="reportMetrics"></div><div id="reportCompare" class="compare-wrap"></div>
+          <div class="chart-top"><span class="card-sub">برای دیدن جزئیات، روی نمودار حرکت کن.</span><span class="card-sub" id="reportChartAvg"></span></div>
+          <div class="line-chart-box"><div class="line-chart-svg-wrap" id="reportChartWrap"><svg class="line-chart-svg" id="reportChartSvg" viewBox="0 0 600 145" aria-label="نمودار فعالیت روزانه"></svg></div><div class="chart-labels-row" id="reportChartLabels"></div></div>
+          <div class="card-sub" style="margin-top:10px;">فعالیت شامل تسک‌ها و جلسات تمرکز ثبت‌شده است.</div>
+        </div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <div class="card-title">تاریخچه روزانه</div>
+            <span class="card-sub">ثبت فعالیت‌ها به تفکیک روز، شامل تمرکز</span>
+          </div>
+          <div id="dailyHistoryContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">آرشیو تسک‌ها</div>
+            <span class="card-sub"><span id="archivedCount">۰</span> مورد</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:10px;">خودِ تسک‌های تکمیل‌شده پس از ۳۰ روز از فهرست اصلی به اینجا منتقل می‌شوند؛ تاریخچه، ثبت فعالیت هر روز است.</p>
+          <div id="archivedList"></div>
+        </div>
+      </section>

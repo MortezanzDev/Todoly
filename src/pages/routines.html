@@ -1,0 +1,50 @@
+<section class="view" id="view-routines">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">روتین‌ها و الگوهای کاری</h1>
+            <p class="page-desc">چند تسک را در یک روتین ذخیره کنید و با یک کلیک برای امروز بسازید</p>
+          </div>
+        </div>
+
+        <div class="grid-top">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">ساخت روتین جدید</div>
+            </div>
+            <div class="field">
+              <label>نام روتین *</label>
+              <input type="text" class="input" id="routineName" placeholder="مثلاً روتین صبحگاهی" />
+            </div>
+            <div class="field">
+              <label>افزودن تسک به روتین</label>
+              <div class="sub-add-row" style="margin-bottom:6px;">
+                <input type="text" class="input" id="routineItemTitle" placeholder="عنوان تسک..." onkeydown="if(event.key==='Enter'){event.preventDefault();addRoutineItem();}" />
+                <button type="button" class="btn btn-ghost" onclick="addRoutineItem()">افزودن</button>
+              </div>
+              <div class="row-2">
+                <select class="select" id="routineItemCat">
+                  <option value="کار">کار</option>
+                  <option value="شخصی">شخصی</option>
+                  <option value="سلامتی">سلامتی</option>
+                  <option value="مطالعه">مطالعه</option>
+                  <option value="پروژه">پروژه</option>
+                </select>
+                <select class="select" id="routineItemPrio">
+                  <option value="high">اولویت بالا</option>
+                  <option value="med" selected>اولویت متوسط</option>
+                  <option value="low">اولویت پایین</option>
+                </select>
+              </div>
+              <div class="draft-list" id="routineDraftList"></div>
+            </div>
+            <button class="btn btn-primary" onclick="saveRoutine()">ذخیره روتین</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">روتین‌های ذخیره‌شده</div>
+            </div>
+            <div id="routinesList"></div>
+          </div>
+        </div>
+      </section>

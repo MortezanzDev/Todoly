@@ -1,0 +1,30 @@
+<section class="view" id="view-calendar">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">تقویم ماهانه شمسی</h1>
+            <p class="page-desc">تسک‌ها را با کشیدن و رها کردن روی هر روز جابه‌جا کنید</p>
+          </div>
+          <div class="cal-nav">
+            <button class="btn btn-ghost" onclick="calNavMonth(-1)">ماه قبل</button>
+            <button class="btn btn-ghost" onclick="calGoToday()">امروز</button>
+            <button class="btn btn-ghost" onclick="calNavMonth(1)">ماه بعد</button>
+            <strong id="calTitle" style="margin-right:6px;font-size:0.92rem;">—</strong>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:14px;">
+          <div class="cal-scroll">
+            <div class="cal-weekdays">
+              <span>شنبه</span><span>یکشنبه</span><span>دوشنبه</span><span>سه‌شنبه</span><span>چهارشنبه</span><span>پنجشنبه</span><span>جمعه</span>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">تسک‌های خارج از این ماه (قابل کشیدن روی روزها)</div>
+          </div>
+          <div class="cal-unscheduled-list" id="calUnscheduled"></div>
+        </div>
+      </section>

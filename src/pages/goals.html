@@ -1,0 +1,9 @@
+<section class="view" id="view-goals">
+        <div class="page-head"><div><h1 class="page-title">هدف‌ها</h1><p class="page-desc">برای هفته، ماه، سه ماه یا سال هدف بساز و بعد از انجام تیک بزن.</p></div></div>
+        <div class="card"><div class="card-head"><div class="card-title">هدف جدید</div></div>
+          <div class="goal-form"><div class="field goal-title-field"><label for="goalTitle">عنوان هدف</label><input class="input" id="goalTitle" placeholder="مثلاً تکمیل پروژه" maxlength="120" /></div>
+            <div class="field"><label for="goalPeriod">بازه</label><select class="select" id="goalPeriod"><option value="week">هفتگی</option><option value="month">ماهانه</option><option value="quarter">سه‌ماهه</option><option value="year">سالانه</option></select></div>
+            <button class="btn btn-primary" onclick="addGoal()">افزودن</button></div>
+          <div class="card-sub" style="margin-top:9px;">بازه‌ها طبق تقویم شمسی‌اند؛ هر زمان هدف انجام شد آن را تیک بزن.</div>
+        </div><div id="goalsList" class="tools-card"></div>
+      </section>

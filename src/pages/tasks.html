@@ -1,0 +1,28 @@
+<section class="view" id="view-tasks">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">همه تسک‌ها</h1>
+            <p class="page-desc">مدیریت، فیلتر و افزودن تسک‌های دوره‌ای و عادی</p>
+          </div>
+          <button class="btn btn-primary" onclick="openTaskModal()">+ تسک جدید</button>
+        </div>
+        <div class="toolbar">
+          <div class="seg-tabs" id="statusTabs">
+            <button class="seg-tab active" data-filter="all">همه</button>
+            <button class="seg-tab" data-filter="today">امروز</button>
+            <button class="seg-tab" data-filter="tomorrow">فردا</button>
+            <button class="seg-tab" data-filter="recurring">دوره‌ای</button>
+            <button class="seg-tab" data-filter="starred">ستاره‌دار</button>
+            <button class="seg-tab" data-filter="completed">انجام‌شده</button>
+          </div>
+          <div class="cat-row" id="catRow">
+            <button class="cat-btn active" data-cat="all">همه</button>
+            <button class="cat-btn" data-cat="کار">کار</button>
+            <button class="cat-btn" data-cat="شخصی">شخصی</button>
+            <button class="cat-btn" data-cat="سلامتی">سلامتی</button>
+            <button class="cat-btn" data-cat="مطالعه">مطالعه</button>
+            <button class="cat-btn" data-cat="پروژه">پروژه</button>
+          </div>
+        </div>
+        <div class="task-list" id="fullTaskList"></div>
+      </section>

@@ -1,0 +1,35 @@
+<section class="view" id="view-pomodoro">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">پومودورو</h1>
+            <p class="page-desc">تایمر تمرکز</p>
+          </div>
+        </div>
+        <div class="pomodoro-layout">
+          <div class="card pomo-stage">
+            <div class="pomo-modes" id="pomoModes">
+              <button class="pomo-mode active" data-min="25">تمرکز ۲۵ دقیقه</button>
+              <button class="pomo-mode" data-min="5">استراحت ۵ دقیقه</button>
+            </div>
+            <div class="pomo-ring-zone"><div class="pomo-ring-wrap">
+              <svg id="pomoRingSvg" viewBox="-14 -14 248 248"></svg>
+              <div style="position:absolute;text-align:center;"><div class="pomo-time" id="pomoTimeDisplay">25:00</div><div class="pomo-status" id="pomoStatusText">آماده شروع</div></div>
+            </div></div>
+            <div class="pomo-action-stack">
+              <select class="pomo-select" id="pomoTaskSelect" aria-label="انتخاب تسک برای تمرکز" onchange="renderFocusQueue()" hidden>
+                <option value="">بدون اتصال به تسک خاص</option>
+              </select>
+              <div class="pomo-picker" id="pomoPicker"><button type="button" class="pomo-picker-button" id="pomoPickerButton" role="combobox" aria-label="انتخاب تسک برای تمرکز" aria-expanded="false" aria-controls="pomoPickerList" aria-haspopup="listbox" onclick="togglePomoPicker()"><span id="pomoSelectedLabel">بدون اتصال به تسک خاص</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></button><div id="pomoPickerList" class="pomo-picker-list" role="listbox" aria-label="تسک‌های قابل انتخاب" hidden></div></div>
+              <div class="pomo-controls">
+                <button class="btn btn-primary" id="pomoStartBtn" onclick="togglePomodoro()">شروع تمرکز</button>
+                <button class="btn btn-ghost" onclick="resetPomodoro()">ریست</button>
+              </div>
+            </div>
+          </div>
+          <div class="card focus-queue">
+            <div class="card-head"><div><div class="card-title">تسک‌های آماده تمرکز</div><div class="card-sub">یکی از تسک‌ها را برای این نوبت انتخاب کن.</div></div></div>
+            <div id="focusQueueList" class="focus-queue-list"></div>
+            <button class="btn btn-ghost focus-all" onclick="switchView('tasks')">مشاهده همه تسک‌ها</button>
+          </div>
+        </div>
+      </section>

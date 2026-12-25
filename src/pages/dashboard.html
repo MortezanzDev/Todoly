@@ -1,0 +1,144 @@
+<section class="view active" id="view-dashboard">
+        <div class="page-head">
+          <div>
+            <div class="date-sub" id="persianDate">—</div>
+            <h1 class="page-title" id="greetingTitle">سلام</h1>
+            <p class="page-desc" id="heroSubtitle">—</p>
+          </div>
+        </div>
+
+        <div class="grid-top">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/></svg>
+                <span>هدف روزانه</span>
+              </div>
+            </div>
+            <div class="ring-box">
+              <div class="ring-wrap">
+                <svg id="goalRingSvg" width="172" height="172" viewBox="0 0 172 172"></svg>
+                <div class="ring-center">
+                  <div class="ring-num" id="ringDoneNum">۰</div>
+                  <div class="ring-of" id="ringGoalOf">از ۵</div>
+                </div>
+              </div>
+              <div class="ring-meta">
+                <span id="ringLeftText">۵ تا دیگر</span>
+                <span style="color:var(--accent-2);font-weight:700;" id="ringPctText">۰٪</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>نمودار فعالیت (خطی)</span>
+              </div>
+              <div class="range-pills" id="chartRangePills">
+                <button class="range-pill active" data-days="7">۷ روز</button>
+                <button class="range-pill" data-days="14">۱۴ روز</button>
+                <button class="range-pill" data-days="30">۳۰ روز</button>
+              </div>
+            </div>
+            <div class="chart-top">
+              <div>
+                <span class="chart-big" id="chartTotalNum">۰</span>
+                <span class="chart-unit" id="chartUnit">فعالیت در بازه انتخابی</span>
+              </div>
+              <span class="card-sub" id="chartAvgText">میانگین روزانه: ۰</span>
+            </div>
+            <div class="line-chart-box">
+              <div class="line-chart-svg-wrap" id="lineChartWrap">
+                <svg class="line-chart-svg" id="lineChartSvg" viewBox="0 0 600 145"></svg>
+              </div>
+              <div class="chart-labels-row" id="lineChartLabels"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-three">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c.5 4-2 6-2 6s2.5 1.5 2.5 4.5c0 1.5-1 2.5-1 2.5s3-1 3-4c2 1.5 3 4 3 6a5.5 5.5 0 1 1-11 0c0-4 3-7 5.5-15z"/></svg>
+                <span>زنجیره روزانه</span>
+              </div>
+              <span class="card-sub">بهترین: <span id="bestStreak">۰</span> روز</span>
+            </div>
+            <div class="streak-big"><span id="curStreak">۰</span> <span style="font-size:0.8rem;font-weight:500;color:var(--text-2)">روز</span></div>
+            <div class="streak-bars" id="streakBars"></div>
+            <button class="btn btn-ghost streak-pause" id="streakPauseBtn" onclick="toggleStreakPause()">استراحت زنجیره برای امروز</button>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg><span>هدف‌های من</span></div><button class="btn btn-ghost dashboard-goals-button" onclick="switchView('goals')">همه هدف‌ها</button></div>
+            <div id="dashboardGoals" class="dashboard-goals-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>خلاصه تسک‌ها</span>
+              </div>
+            </div>
+            <div class="summary-percent-row">
+              <span class="summary-big" id="summaryTotalTop">۰</span>
+              <span class="summary-pct-badge" id="summaryPctBadge">۰٪ تکمیل</span>
+            </div>
+            <div class="summary-bar"><div class="summary-bar-fill" id="summaryBarFill"></div></div>
+            <div class="summary-mini-grid">
+              <div class="summary-mini-box">
+                <div class="summary-mini-val" id="statTotal">۰</div>
+                <div class="summary-mini-lbl">کل تسک‌ها</div>
+              </div>
+              <div class="summary-mini-box">
+                <div class="summary-mini-val" style="color:var(--accent-2)" id="statActive">۰</div>
+                <div class="summary-mini-lbl"><span class="dot-sm" style="background:var(--accent)"></span>در جریان</div>
+              </div>
+              <div class="summary-mini-box">
+                <div class="summary-mini-val" style="color:var(--green)" id="statDone">۰</div>
+                <div class="summary-mini-lbl"><span class="dot-sm" style="background:var(--green)"></span>انجام‌شده</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Year Heatmap -->
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-head">
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>نقشه حرارتی سالانه</span>
+            </div>
+            <select class="hm-year-select" data-grid="heatmapDash" title="انتخاب سال شمسی"></select>
+          </div>
+          <div class="heatmap-wrap">
+            <div class="heatmap-inner">
+              <div class="heatmap-grid" id="heatmapDash"></div>
+              <div class="heatmap-footer">
+                <span id="heatmapDash-info">—</span>
+                <div class="heatmap-legend">
+                  <span>کم</span>
+                  <span class="lg" style="background:#161a21;border:1px solid #1c212a"></span>
+                  <span class="lg hm1"></span>
+                  <span class="lg hm2"></span>
+                  <span class="lg hm3"></span>
+                  <span class="lg hm4"></span>
+                  <span>زیاد</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">تسک‌های پیش‌روی شما</div>
+            <button class="btn btn-ghost" style="padding:5px 11px;font-size:0.76rem;" onclick="switchView('tasks')">مشاهده همه</button>
+          </div>
+          <div class="task-list" id="dashTaskList"></div>
+        </div>
+      </section>

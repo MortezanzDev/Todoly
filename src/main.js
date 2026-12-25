@@ -1,0 +1,20 @@
+import './styles/main.css';
+import appShell from './app.html?raw';
+import dashboardPage from './pages/dashboard.html?raw';
+import tasksPage from './pages/tasks.html?raw';
+import todayPage from './pages/today.html?raw';
+import calendarPage from './pages/calendar.html?raw';
+import routinesPage from './pages/routines.html?raw';
+import pomodoroPage from './pages/pomodoro.html?raw';
+import activityPage from './pages/activity.html?raw';
+import goalsPage from './pages/goals.html?raw';
+import notesPage from './pages/notes.html?raw';
+import trashPage from './pages/trash.html?raw';
+import settingsPage from './pages/settings.html?raw';
+import { initializeTodoly } from './features/todoly/app.js';
+import { startRouter } from './features/navigation/routes.js';
+
+const pages=[dashboardPage,tasksPage,todayPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
+document.body.innerHTML=appShell.replace('<!-- PAGE_OUTLET -->',pages.join('\n'));
+initializeTodoly();
+startRouter();
