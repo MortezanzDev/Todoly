@@ -50,7 +50,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('.mobile-bottom-nav').isVisible(), false);
     await page.locator('.nav-btn[data-view="tasks"]').click();
     assert.match(await page.locator('#fullTaskList').innerText(), /اولین تسک/);
-    await page.locator('#view-tasks button[onclick="openTaskModal()"]').first().click();
+    await page.locator('#view-tasks').getByRole('button',{name:'+ تسک جدید',exact:true}).click();
     const selectButton = page.locator('#taskCat').locator('..').locator('button');
     assert.equal(await selectButton.locator('svg').getAttribute('data-icon'), 'arrow-down-02');
     await selectButton.click();
@@ -101,7 +101,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await picker.click();
     await page.locator('.nav-btn[data-view="goals"]').click();
     await page.locator('#goalTitle').fill('Test goal');
-    await page.locator('button[onclick="addGoal()"]').click();
+    await page.locator('#view-goals').getByRole('button',{name:'افزودن',exact:true}).click();
     assert.match(await page.locator('#goalsList').innerText(), /Test goal/);
     await page.locator('#goalsList button[aria-label="حذف هدف"]').click();
     await page.locator('[data-confirm-accept]').click();
@@ -111,8 +111,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.locator('.nav-btn[data-view="routines"]').click();
     await page.locator('#routineName').fill('Test routine');
     await page.locator('#routineItemTitle').fill('Routine task');
-    await page.locator('button[onclick="addRoutineItem()"]').click();
-    await page.locator('button[onclick="saveRoutine()"]').click();
+    await page.getByRole('button',{name:'افزودن',exact:true}).click();
+    await page.getByRole('button',{name:'ذخیره روتین',exact:true}).click();
     assert.match(await page.locator('#routinesList').innerText(), /Test routine/);
     await page.locator('#routinesList button').first().click();
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-tasks');
