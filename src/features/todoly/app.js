@@ -1,6 +1,7 @@
 import { requestConfirmation } from '../../shared/dom/confirmation.js';
 import { STORAGE_KEY, POMO_KEY, createCleanState, loadState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
 import { safeNoteHTML } from '../notes/sanitize.js';
+import { goalPeriods, goalBounds, goalIsComplete } from '../goals/model.js';
 import { activateRecurringTasks } from '../recurrence/activate.js';
 import { createRoutines } from '../routines/index.js';
 import { createCalendar } from '../calendar/index.js';
@@ -1224,6 +1225,16 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     if(getElement('toastDuration')) getElement('toastDuration').value=String(state.settings.toastDuration||2300);
     if(getElement('backupFrequency')) getElement('backupFrequency').value=state.settings.backupFrequency||'off';
   }
+  function applyOnboardingPreferences({ name, dailyGoal }) {
+    const previous = { ...state.settings };
+    state.settings.userName = name.trim() || 'کاربر';
+    state.settings.dailyGoal = Math.max(1, Math.min(50, Number(dailyGoal) || 5));
+    if (!persist(true)) { state.settings = previous; return false; }
+    syncSettingsInputs();
+    settingsSnapshot = currentSettingsDraft();
+    renderDashboard();
+    return true;
+  }
   function saveSettings() {
     const name = getElement('setName').value.trim() || 'کاربر';
     let handle = getElement('setHandle').value.trim() || '@user';
@@ -1307,19 +1318,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     document.querySelectorAll('[data-report]').forEach(b=>b.classList.toggle('active',Number(b.dataset.report)===reportDays));
   }
 
-  const goalPeriods={week:'هفتگی',month:'ماهانه',quarter:'سه‌ماهه',year:'سالانه'};
-  function goalBounds(period) {
-    const today=todayISO();
-    if(period==='week') { const offset=(new Date().getDay()+1)%7; return {start:offsetISO(-offset),end:offsetISO(6-offset)}; }
-    const [year,month]=isoToJalali(today);
-    const first=period==='year'?1:period==='quarter'?Math.floor((month-1)/3)*3+1:month;
-    const last=period==='year'?12:period==='quarter'?first+2:first;
-    return {start:jalaliToISO(year,first,1),end:jalaliToISO(year,last,jalaliMonthLength(year,last))};
-  }
-  function goalIsComplete(goal) {
-    if (typeof goal.completed === 'boolean') return goal.completed;
-    return Number(goal.target) > 0 && Number(goal.progress) >= Number(goal.target);
-  }
   function addGoal() {
     const title=getElement('goalTitle').value.trim(), period=getElement('goalPeriod').value;
     if(!title) {showToast('برای هدف عنوان بنویس');return;}
@@ -1616,4 +1614,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
   tdInitSelects();
   if(loadedState.goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
+  return { applyOnboardingPreferences };
 }
