@@ -1,4 +1,4 @@
-import { todayISO, formatPersianFullDate } from '../../shared/date/jalali.js';
+import { todayISO, formatPersianFullDate, isoToJalali } from '../../shared/date/jalali.js';
 import { firstScheduledDate, captureSeriesTemplate } from '../recurrence/rules.js';
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -149,6 +149,10 @@ export function createTaskForm({ getState, persist, confirm, toast, feedback, cl
       return;
     }
     const before = copy(data.tasks);
+    // The monthly anchor survives shorter months and one-occurrence edits.
+    const recurrenceDay = s.recurrence === 'monthly'
+      ? (one ? existing?.recurrenceDay : (existing?.recurrence === 'monthly' && existing.dueDate === dueDate && existing.recurrenceDay) || isoToJalali(dueDate)[2])
+      : null;
     if (existing) {
       if (one) captureSeriesTemplate(existing);
       else delete existing.seriesTemplate;
@@ -162,6 +166,7 @@ export function createTaskForm({ getState, persist, confirm, toast, feedback, cl
         recurrenceDays,
         recurrenceInterval,
         recurrenceEnd,
+        recurrenceDay,
         subtasks: copy(s.subtasks),
       });
     } else {
@@ -179,6 +184,7 @@ export function createTaskForm({ getState, persist, confirm, toast, feedback, cl
         recurrenceDays,
         recurrenceInterval,
         recurrenceEnd,
+        recurrenceDay,
         completed: false,
         completedAt: null,
         completedDate: null,

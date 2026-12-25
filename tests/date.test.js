@@ -15,7 +15,7 @@ test('Jalali conversions round-trip across leap and year boundaries', () => {
 });
 
 test('recurring task dates and labels', () => {
-  assert.equal(getNextDateAfterTask('2026-01-31', { recurrence: 'monthly' }), '2026-02-28');
+  assert.equal(getNextDateAfterTask(jalaliToISO(1405,2,1), { recurrence: 'monthly' }), jalaliToISO(1405,3,1));
   assert.equal(getNextDateAfterTask('2026-01-01', { recurrence: 'intervalDays', recurrenceInterval: 3 }), '2026-01-04');
   assert.equal(getRecurrenceLabel({ recurrence: 'daily' }), 'هر روز');
 });
@@ -30,4 +30,28 @@ test('initial recurring occurrence follows selected weekdays', () => {
   assert.equal(firstScheduledDate('bad', plan), 'bad');
   assert.equal(firstScheduledDate('2026-02-31', plan), '2026-02-31');
   assert.equal(getNextDateAfterTask('2026-12-27', { recurrence: 'customDays', recurrenceDays: [20] }), '2027-01-03');
+});
+
+
+test('monthly recurrence follows Persian months, clamps short months and retains its anchor', () => {
+  const next=(y,m,d,anchor=d)=>isoToJalali(getNextDateAfterTask(jalaliToISO(y,m,d),{recurrence:'monthly',recurrenceDay:anchor}));
+  assert.deepEqual(next(1405,2,1),[1405,3,1]);
+  assert.deepEqual(next(1405,6,31),[1405,7,30]);
+  assert.deepEqual(next(1405,12,29,31),[1406,1,31]);
+  assert.deepEqual(next(1407,11,30),[1407,12,29]);
+  assert.deepEqual(next(1407,12,29,30),[1408,1,30]);
+  assert.deepEqual(next(1408,11,30),[1408,12,30]);
+  assert.deepEqual(next(1408,12,30,31),[1409,1,31]);
+});
+
+test('calendar conversion matches the independent Intl Persian calendar through 1408', () => {
+  const formatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{timeZone:'UTC',year:'numeric',month:'numeric',day:'numeric'});
+  for(let timestamp=Date.UTC(2026,2,21);timestamp<Date.UTC(2030,2,21);timestamp+=86400000){
+    const date=new Date(timestamp), iso=date.toISOString().slice(0,10);
+    const parts=Object.fromEntries(formatter.formatToParts(date).filter(x=>['year','month','day'].includes(x.type)).map(x=>[x.type,Number(x.value)]));
+    assert.deepEqual(isoToJalali(iso),[parts.year,parts.month,parts.day],iso);
+    assert.equal(jalaliToISO(parts.year,parts.month,parts.day),iso);
+  }
+  assert.equal(jalaliMonthLength(1407,12),29);
+  assert.equal(jalaliMonthLength(1408,12),30);
 });

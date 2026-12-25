@@ -59,3 +59,64 @@ test('goal completion model respects explicit completion and legacy progress', a
   assert.match(bounds.start, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(bounds.start <= bounds.end);
 });
+
+
+test('monthly series uses scheduled Jalali date and preserves day 31 after short months', async () => {
+  const { jalaliToISO, isoToJalali } = await import('../src/shared/date/jalali.js');
+  const due=(y,m,d)=>jalaliToISO(y,m,d);
+  const state={tasks:[{id:'first',title:'ماهانه',seriesId:'series-month',recurrence:'monthly',recurrenceDay:31,dueDate:due(1405,6,31),completed:true,completedAt:1,completedDate:due(1405,6,28),subtasks:[]}]};
+  assert.equal(activateRecurringTasks(state,due(1405,7,1)),false,'early completion must not change the scheduled month');
+  assert.equal(activateRecurringTasks(state,due(1405,7,30)),true);
+  assert.deepEqual(isoToJalali(state.tasks[0].dueDate),[1405,7,30]);
+  assert.equal(state.tasks[0].recurrenceDay,31);
+  Object.assign(state.tasks[0],{completed:true,completedAt:2,completedDate:due(1405,7,30)});
+  assert.equal(activateRecurringTasks(state,due(1405,8,30)),true);
+  assert.deepEqual(isoToJalali(state.tasks[0].dueDate),[1405,8,30]);
+  assert.equal(state.tasks[0].recurrenceDay,31);
+});
+
+test('editing one monthly occurrence keeps the original series date and anchor', async () => {
+  const { jalaliToISO, isoToJalali } = await import('../src/shared/date/jalali.js');
+  const { captureSeriesTemplate } = await import('../src/features/recurrence/rules.js');
+  const due=(y,m,d)=>jalaliToISO(y,m,d);
+  const task={id:'t',title:'اصلی',seriesId:'x',recurrence:'monthly',dueDate:due(1405,6,31),completed:false,subtasks:[]};
+  captureSeriesTemplate(task);
+  Object.assign(task,{title:'فقط این بار',dueDate:due(1405,6,25),completed:true,completedAt:1,completedDate:due(1405,6,25)});
+  const state={tasks:[task]};
+  assert.equal(activateRecurringTasks(state,due(1405,7,30)),true);
+  assert.equal(state.tasks[0].title,'اصلی');
+  assert.deepEqual(isoToJalali(state.tasks[0].dueDate),[1405,7,30]);
+  assert.equal(state.tasks[0].recurrenceDay,31);
+});
+
+test('archiving retains only the latest completed seed of an ongoing recurrence', async () => {
+  const { archiveOldCompletedTasks } = await import('../src/features/tasks/archive.js');
+  const now=Date.parse('2026-05-22T12:00:00Z');
+  const state={tasks:[
+    {id:'older-series',seriesId:'m',recurrence:'monthly',completed:true,completedAt:Date.parse('2026-03-01T12:00:00Z')},
+    {id:'latest-series',seriesId:'m',recurrence:'monthly',completed:true,completedAt:Date.parse('2026-04-21T12:00:00Z')},
+    {id:'old-one-off',recurrence:'none',completed:true,completedAt:Date.parse('2026-03-01T12:00:00Z')},
+    {id:'expired',seriesId:'end',recurrence:'monthly',recurrenceEnd:'2026-04-30',completed:true,completedAt:Date.parse('2026-03-01T12:00:00Z')}
+  ],archivedTasks:[]};
+  assert.equal(archiveOldCompletedTasks(state,now,'2026-05-22'),true);
+  assert.deepEqual(state.tasks.map(t=>t.id),['latest-series']);
+  assert.deepEqual(state.archivedTasks.map(t=>t.id),['older-series','old-one-off','expired']);
+});
+
+test('a one-off edit that removes recurrence does not stop its original series', async () => {
+  const { jalaliToISO } = await import('../src/shared/date/jalali.js');
+  const { captureSeriesTemplate } = await import('../src/features/recurrence/rules.js');
+  const due=(y,m,d)=>jalaliToISO(y,m,d);
+  const task={id:'one',title:'ماهانه',seriesId:'same',recurrence:'monthly',recurrenceDay:1,dueDate:due(1405,2,1),completed:false,subtasks:[]};
+  captureSeriesTemplate(task); Object.assign(task,{recurrence:'none',completed:true,completedAt:1,completedDate:due(1405,2,1)});
+  const state={tasks:[task]};assert.equal(activateRecurringTasks(state,due(1405,3,1)),true);
+  assert.equal(state.tasks[0].recurrence,'monthly');assert.equal(state.tasks[0].dueDate,due(1405,3,1));
+});
+
+test('a monthly one-off reschedule keeps the original Persian month', async () => {
+  const { jalaliToISO, isoToJalali } = await import('../src/shared/date/jalali.js');
+  const { captureSeriesTemplate, getNextScheduledDate } = await import('../src/features/recurrence/rules.js');
+  const task={id:'t',seriesId:'s',title:'انتقال',recurrence:'monthly',recurrenceDay:31,dueDate:jalaliToISO(1405,6,31)};
+  captureSeriesTemplate(task);task.dueDate=jalaliToISO(1405,7,1);
+  assert.deepEqual(isoToJalali(getNextScheduledDate(task,task.dueDate)),[1405,7,30]);
+});

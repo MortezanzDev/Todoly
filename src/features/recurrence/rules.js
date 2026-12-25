@@ -1,4 +1,7 @@
-import { fa, todayISO } from '../../shared/date/jalali.js';
+import { fa, todayISO, isoToJalali, jalaliToISO, jalaliMonthLength } from '../../shared/date/jalali.js';
+
+  const recurrenceFor = task => task.seriesTemplate?.recurrence || task.recurrence;
+  const recurrenceSeriesKey = task => task.seriesId || (task.title + '|' + recurrenceFor(task));
 
   function idxToJsDay(idx) { return (idx + 6) % 7; }
 
@@ -12,11 +15,11 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
     } else if (rec === 'weekly') {
       dt.setDate(dt.getDate() + 7);
     } else if (rec === 'monthly') {
-      const day = dt.getDate();
-      dt.setDate(1);
-      dt.setMonth(dt.getMonth() + 1);
-      const max = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
-      dt.setDate(Math.min(day, max));
+      const [year, month, day] = isoToJalali(isoDate || todayISO());
+      const nextYear = month === 12 ? year + 1 : year;
+      const nextMonth = month === 12 ? 1 : month + 1;
+      const anchor = Number.isInteger(task.recurrenceDay) && task.recurrenceDay >= 1 && task.recurrenceDay <= 31 ? task.recurrenceDay : day;
+      return jalaliToISO(nextYear, nextMonth, Math.min(anchor, jalaliMonthLength(nextYear, nextMonth)));
     } else if (rec === 'intervalDays') {
       const n = Math.max(2, parseInt(task.recurrenceInterval || 2, 10) || 2);
       dt.setDate(dt.getDate() + n);
@@ -29,6 +32,14 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
       return isoDate;
     }
     return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  }
+
+  // One-off edits retain their original series schedule. Monthly recurrences
+  // advance from the scheduled Persian month, not the completion date.
+  function getNextScheduledDate(task, completionDate) {
+    const schedule = task.seriesTemplate || task;
+    const date = task.seriesTemplate?.scheduledDate || (schedule.recurrence === 'monthly' ? task.dueDate : null) || completionDate;
+    return getNextDateAfterTask(date, schedule);
   }
 
   // First allowed occurrence on or after a selected start date.
@@ -60,12 +71,13 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
   }
 
 
-export { idxToJsDay, firstScheduledDate, getNextDateAfterTask, getRecurrenceLabel };
+export { idxToJsDay, recurrenceFor, recurrenceSeriesKey, firstScheduledDate, getNextDateAfterTask, getNextScheduledDate, getRecurrenceLabel };
 
 export function captureSeriesTemplate(task) {
   if (!task || !task.recurrence || task.recurrence === 'none' || task.seriesTemplate) return;
-  const fields=['title','desc','category','priority','recurrence','recurrenceDays','recurrenceInterval','recurrenceEnd','starred','subtasks'];
+  const fields=['title','desc','category','priority','recurrence','recurrenceDays','recurrenceInterval','recurrenceEnd','recurrenceDay','starred','subtasks'];
   task.seriesTemplate={scheduledDate:task.dueDate || todayISO()};
   for(const field of fields) task.seriesTemplate[field]=structuredClone(task[field] ?? null);
+  if (task.seriesTemplate.recurrence === 'monthly' && !task.seriesTemplate.recurrenceDay) task.seriesTemplate.recurrenceDay = isoToJalali(task.seriesTemplate.scheduledDate)[2];
   task.seriesId ||= 'ser_'+Date.now()+Math.random().toString(36).slice(2,7);
 }
