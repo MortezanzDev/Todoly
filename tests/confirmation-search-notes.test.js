@@ -55,7 +55,7 @@ test('responsive search, app confirmation and Tiptap checklist migration', { tim
     assert.equal(await page.locator('[role="dialog"][aria-modal="true"]').last().isVisible(), true);
     await page.locator('[data-confirm-cancel]').click();
     assert.equal(await page.locator('#view-notes').isVisible(), true);
-    await page.locator('button[onclick="saveNote()"]').click();
+    await page.getByRole('button',{name:'ذخیره یادداشت',exact:true}).click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).notes[0]);
     assert.match(saved.content, /checked/);
     assert.match(saved.content, /خرید شیر/);

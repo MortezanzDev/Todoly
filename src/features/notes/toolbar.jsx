@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 
-function NoteToolbar({ onChecklist, onFormat }) {
+export function NoteToolbar({ onChecklist, onFormat }) {
   const commands = [
     ['bold','پررنگ',<b>B</b>], ['italic','کج',<i>I</i>], ['underline','زیرخط',<u>U</u>],
     ['insertUnorderedList','لیست گلوله‌ای','• لیست'], ['insertOrderedList','لیست شماره‌ای','۱. لیست'],

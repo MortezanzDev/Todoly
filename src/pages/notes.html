@@ -1,18 +1,1 @@
-<section class="view" id="view-notes">
-        <div class="page-head mb-[18px] flex flex-wrap items-center justify-between gap-[14px]"><div><h1 class="page-title">یادداشت‌ها</h1><p class="page-desc">یادداشت‌های متنی با امکان قالب‌بندی؛ بدون بارگذاری تصویر.</p></div><button class="btn btn-primary" onclick="newNote()">+ یادداشت جدید</button></div>
-        <div class="folder-summary" id="folderSummary" aria-label="پوشه‌ها"></div>
-        <div class="notes-layout"><div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]"><div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]"><div class="card-title flex items-center gap-[7px] text-[length:0.85rem] font-semibold text-ui-text">یادداشت‌های من</div></div><div class="note-filters"><input class="input" id="noteSearch" placeholder="جستجو در عنوان و متن" aria-label="جستجوی یادداشت‌ها" oninput="renderNotes()"><select class="select" id="noteFolderFilter" aria-label="فیلتر پوشه" onchange="renderNotes()"><option value="">همه پوشه‌ها</option></select></div><div id="notesList" class="notes-list"></div></div>
-          <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]"><div ><input class="input" id="noteTitle" placeholder="عنوان یادداشت" aria-label="عنوان یادداشت" oninput="markNoteDirty()" maxlength="200" /></div>
-            <div class="note-folder-row"><select class="select" id="noteFolder" aria-label="پوشه یادداشت" onchange="markNoteDirty()"><option value="">بدون پوشه</option></select><button class="btn btn-ghost" type="button" onclick="openFolderForm()">+ پوشه</button><button class="btn btn-ghost" id="notePinBtn" type="button" onclick="toggleNotePin()">سنجاق یادداشت</button></div>
-
-            <div class="note-toolbar" id="note-toolbar-root" role="toolbar" aria-label="ابزار قالب‌بندی"></div>
-            <div id="noteEditor" class="note-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="متن یادداشت" oninput="markNoteDirty()" onchange="noteCheckboxChanged(event)" onpaste="pasteNote(event)"></div>
-            <div class="note-footer"><span class="card-sub">تصویر و فایل در یادداشت پشتیبانی نمی‌شود.</span><div class="!flex !gap-[8px]"><button class="btn btn-ghost" onclick="deleteCurrentNote()">حذف</button><button class="btn btn-primary" onclick="saveNote()">ذخیره یادداشت</button></div></div>
-          </div></div>
-        <div class="modal-bg" id="folderModal">
-          <div class="modal folder-modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
-            <div class="modal-head"><h2 class="modal-title" id="folderModalTitle">ساخت پوشه</h2><button type="button" class="icon-act close-button" aria-label="بستن" onclick="closeFolderModal()"><svg class="close-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
-            <form id="newFolderForm" onsubmit="createFolder(event)"><div class="field"><label for="newFolderName">نام پوشه</label><input class="input" id="newFolderName" placeholder="مثلاً ایده‌ها" maxlength="100" required></div><div class="task-form-actions"><button class="btn btn-primary" type="submit">ساخت پوشه</button><button class="btn btn-ghost" type="button" onclick="closeFolderModal()">انصراف</button></div></form>
-          </div>
-        </div>
-      </section>
+<section class="view" id="view-notes"><div id="notes-react-root"></div></section>

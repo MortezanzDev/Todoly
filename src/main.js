@@ -26,7 +26,6 @@ import trashPage from './pages/trash.html?raw';
 import settingsPage from './pages/settings.html?raw';
 import { initializeTodoly } from './features/todoly/app.js';
 import { mountSettingsPanel } from './features/settings/settings-panel.jsx';
-import { mountNoteToolbar } from './features/notes/toolbar.jsx';
 import { setupTooltips } from './shared/dom/tooltips.js';
 import { prepareOnboarding, mountOnboarding } from './features/onboarding/index.jsx';
 import './styles/components/onboarding-tooltip.css';
@@ -48,10 +47,6 @@ mountSettingsPanel(document.getElementById('settings-react-root'), {
   onResetTheme: () => window.resetThemeToOrange(),
   onAppearance: mode => window.setAppearance(mode),
   onSound: enabled => window.setSoundEnabled(enabled)
-});
-mountNoteToolbar(document.getElementById('note-toolbar-root'), {
-  onChecklist: () => window.insertNoteChecklist(),
-  onFormat: command => window.noteFormat(command)
 });
 const pageManager = createPageManager(document.getElementById('pageOutlet'));
 const app = initializeTodoly({ pages: pageManager });

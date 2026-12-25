@@ -23,7 +23,7 @@ test('React notes toolbar retains selections, formatting and checklist on save',
     await page.locator('#noteEditor').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);});
     await page.getByRole('button',{name:'☑ چک‌لیست'}).click();
     assert.equal(await page.locator('#noteEditor input[type=checkbox]').count(),1);
-    await page.locator('button[onclick="saveNote()"]').click();
+    await page.getByRole('button',{name:'ذخیره یادداشت',exact:true}).click();
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('taskbit_v3_clean')).notes[0]);
     assert.match(saved.content,/<(b|strong)>/i); assert.match(saved.content,/checkbox/);
     await page.reload(); await page.waitForSelector('#view-notes.active');
