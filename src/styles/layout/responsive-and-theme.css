@@ -6,7 +6,7 @@
       body.sidebar-collapsed .brand-text { @apply opacity-[0]; @apply max-w-0; @apply pointer-events-none; }
       body.sidebar-collapsed .nav-section-title { @apply hidden; }
       body.sidebar-collapsed .nav-btn { @apply justify-center; @apply py-[10px] px-[8px]; @apply gap-0; }
-      body.sidebar-collapsed .nav-btn > span { @apply opacity-[0]; @apply max-w-0; @apply pointer-events-none; }
+      body.sidebar-collapsed .nav-btn > span:not(.shell-icon) { @apply opacity-[0]; @apply max-w-0; @apply pointer-events-none; }
       body.sidebar-collapsed .nav-btn .nav-count { @apply hidden; }
       body.sidebar-collapsed .user-card { @apply justify-center; @apply p-[6px]; }
       body.sidebar-collapsed .user-info { @apply hidden; }

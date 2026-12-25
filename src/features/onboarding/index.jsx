@@ -52,6 +52,10 @@ export function mountOnboarding({ onSave, storage = localStorage }) {
   const container = document.createElement('div');
   container.id = 'onboarding-root';
   const siblings = [...document.body.children].filter(node => node.tagName !== 'SCRIPT');
+  // The application is nested in a React root; mark it directly as well so
+  // both focus isolation and the app's explicit inert state are preserved.
+  const app = document.querySelector('.app');
+  if (app) siblings.push(app);
   const previous = siblings.map(node => node.inert);
   siblings.forEach(node => { node.inert = true; });
   document.body.append(container);

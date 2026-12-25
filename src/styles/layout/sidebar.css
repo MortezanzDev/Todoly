@@ -57,10 +57,11 @@
       transition: background var(--ease), color var(--ease), border-color var(--ease),
                   gap var(--sidebar-ease), padding var(--sidebar-ease);
     }
-    .nav-btn > span {
+    .nav-btn > span:not(.shell-icon) {
       @apply inline-block; @apply max-w-[180px]; @apply overflow-hidden; @apply whitespace-nowrap;
       transition: opacity 0.16s ease, max-width var(--sidebar-ease);
     }
+    .nav-btn > .shell-icon { display: inline-flex; flex: none; }
     .nav-btn svg {
       @apply w-[17px]; @apply h-[17px]; @apply shrink-0;
       transition: transform 0.22s var(--ease);

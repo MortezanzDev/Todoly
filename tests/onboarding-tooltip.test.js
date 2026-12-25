@@ -25,7 +25,7 @@ test('first-run onboarding, old data, React settings and animated tooltips', { t
     await page.reload();
     await page.getByRole('heading',{name:'کارهای بزرگ، با قدم‌های کوچک'}).waitFor();
     await page.getByRole('button',{name:/شروع کنیم/}).click();
-    await page.getByLabel('نام نمایشی').fill('مرتضی');
+    await page.locator('#onboarding-root').getByLabel('نام نمایشی').fill('مرتضی');
     await page.getByRole('button',{name:/ادامه/}).click();
     await page.getByRole('button',{name:'۱۰ تسک در روز'}).click();
     await page.getByRole('button',{name:/ورود به تودولی/}).click();
