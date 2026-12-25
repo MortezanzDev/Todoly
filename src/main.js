@@ -12,7 +12,6 @@ import goalStepModal from './components/goal-step-modal.html?raw';
 import profileModal from './components/profile-modal.html?raw';
 import searchModal from './components/search-modal.html?raw';
 import jalaliPicker from './components/jalali-picker.html?raw';
-import activityTooltip from './components/activity-tooltip.html?raw';
 import toast from './components/toast.html?raw';
 import dashboardPage from './pages/dashboard.html?raw';
 import tasksPage from './pages/tasks.html?raw';
@@ -35,7 +34,7 @@ import { startRouter } from './features/navigation/routes.js';
 const showOnboarding = prepareOnboarding(localStorage);
 const pages=[dashboardPage,tasksPage,calendarPage,routinesPage,pomodoroPage,activityPage,goalsPage,notesPage,trashPage,settingsPage];
 const shell = appShell.replace('<!-- PAGE_OUTLET -->', pages.join('\n'));
-const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, activityTooltip, toast];
+const overlays = [taskModal, goalStepModal, profileModal, searchModal, jalaliPicker, toast];
 document.body.innerHTML = renderIcons([shell, ...overlays].join('\n'));
 // Settings components are mounted once while the legacy state controller remains authoritative.
 mountSettingsPanel(document.getElementById('settings-react-root'), {
