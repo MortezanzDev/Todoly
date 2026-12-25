@@ -1,7 +1,4 @@
-import { Editor } from '@tiptap/core';
-import StarterKit from '@tiptap/starter-kit';
-import TaskList from '@tiptap/extension-task-list';
-import TaskItem from '@tiptap/extension-task-item';
+import { requestConfirmation } from '../../shared/dom/confirmation.js';
 import { createRoutines } from '../routines/index.js';
 import { createCalendar } from '../calendar/index.js';
 import { createTaskSearch } from '../search/index.js';
@@ -20,10 +17,10 @@ export function initializeTodoly({ pages }) {
 // The inner check stroke is the Iconsax linear tick-circle glyph, without its circle.
 const plainCheck = '<svg aria-hidden="true" focusable="false" data-icon="tick" width="24" height="24" viewBox="6 7 12 10" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7.75 11.9999L10.58 14.8299L16.25 9.16992" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash: icon('trash'), cal: icon('calendar'), repeat: icon('repeat-arrow') };
-  const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, openSearchNote: id => { switchView('notes'); openNote(id); }, openSearchGoal: id => { switchView('goals'); }, icons: ICONS });
-  const { openProfileModal, closeProfileModal, saveProfileModal, profileDraftDirty } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback });
+  const { openSearchModal, closeSearchModal, resetAdvFilters, renderAdvSearchResults, initAdvSearchListeners } = createTaskSearch({ getElement, getState: () => state, openTaskModal, openSearchNote: id => { switchView('notes', false, () => openNote(id)); }, openSearchGoal: id => { switchView('goals'); }, icons: ICONS });
+  const { openProfileModal, closeProfileModal, saveProfileModal, profileDraftDirty } = createProfile({ getElement, getState: () => state, persist, syncSettingsInputs, renderDashboard, showToast, playFeedback, requestConfirmation });
   const { calNavMonth, calGoToday, renderCalendar } = createCalendar({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal, playFeedback });
-  const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine, routineDraftDirty, discardRoutineDraft } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons: ICONS });
+  const { addRoutineItem, removeDraftRoutineItem, saveRoutine, renderRoutines, runRoutine, deleteRoutine, routineDraftDirty, discardRoutineDraft } = createRoutines({ getElement, getState: () => state, persist, renderDashboard, renderAllTaskLists, showToast, showAllTasks, playFeedback, icons: ICONS, requestConfirmation });
 
   // ---------- Storage ----------
   const STORAGE_KEY = 'taskbit_v3_clean';
@@ -972,7 +969,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
 
   function closeTaskModal(force = false) {
     if (!getElement('taskModal').classList.contains('open')) return true;
-    if (!force && taskDraftDirty() && !confirm('تغییرات تسک ذخیره نشده است. از فرم خارج می‌شوی؟')) return false;
+    if (!force && taskDraftDirty()) { requestConfirmation('تغییرات تسک ذخیره نشده است. از فرم خارج می‌شوی؟', () => closeTaskModal(true), { kind: 'discard' }); return false; }
     getElement('taskModal').classList.remove('open'); taskInitialDraft = null;
     closeJalaliPicker(); return true;
   }
@@ -1194,12 +1191,16 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   let settingsSnapshot = '';
   function currentSettingsDraft(){return JSON.stringify(['setName','setHandle','setGoal'].map(id=>getElement(id).value));}
   function settingsDraftDirty(){return getElement('view-settings').classList.contains('active') && settingsSnapshot !== currentSettingsDraft();}
-  function switchView(name) {
+  function switchView(name, confirmed = false, afterNavigate = null) {
     const enteringSettings = name === 'settings' && !getElement('view-settings').classList.contains('active');
-    if (getElement('view-routines').classList.contains('active') && name !== 'routines' && routineDraftDirty()) { if (!confirm('روتین ذخیره نشده است. از صفحه خارج می‌شوی؟')) return false; discardRoutineDraft(); }
-    if (name !== 'settings' && settingsDraftDirty() && !confirm('تنظیمات ذخیره نشده است. از صفحه خارج می‌شوی؟')) return false;
-    if (getElement('view-goals').classList.contains('active') && name !== 'goals' && getElement('goalTitle').value.trim()) { if (!confirm('هدف ذخیره نشده است. از صفحه خارج می‌شوی؟')) return false; getElement('goalTitle').value=''; }
-    if (getElement('view-notes').classList.contains('active') && name !== 'notes' && noteDirty && !confirm('تغییرات یادداشت ذخیره نشده است. خارج می‌شوی؟')) return false;
+    let message = '';
+    if (getElement('view-routines').classList.contains('active') && name !== 'routines' && routineDraftDirty()) message = 'روتین ذخیره نشده است. از صفحه خارج می‌شوی؟';
+    else if (name !== 'settings' && settingsDraftDirty()) message = 'تنظیمات ذخیره نشده است. از صفحه خارج می‌شوی؟';
+    else if (getElement('view-goals').classList.contains('active') && name !== 'goals' && getElement('goalTitle').value.trim()) message = 'هدف ذخیره نشده است. از صفحه خارج می‌شوی؟';
+    else if (getElement('view-notes').classList.contains('active') && name !== 'notes' && noteDirty) message = 'تغییرات یادداشت ذخیره نشده است. از صفحه خارج می‌شوی؟';
+    if (message && !confirmed) { requestConfirmation(message, () => switchView(name, true, afterNavigate), { kind: 'discard' }); return false; }
+    if (confirmed && getElement('view-routines').classList.contains('active') && name !== 'routines') discardRoutineDraft();
+    if (confirmed && getElement('view-goals').classList.contains('active') && name !== 'goals') getElement('goalTitle').value = '';
     if (name !== 'notes') noteDirty = false;
     hideChartReport();
     closeSidebar();
@@ -1223,13 +1224,15 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     else if (name === 'trash') renderTrash();
     else if (name === 'settings') { if (enteringSettings) { syncSettingsInputs(); settingsSnapshot=currentSettingsDraft(); } setAppearance(localStorage.getItem('todoly_appearance_v1') || 'dark'); syncSoundToggle(); }
     window.dispatchEvent(new CustomEvent('todoly:viewchange', { detail: { view: name } }));
+    if (afterNavigate) afterNavigate();
     return true;
   }
 
   function showAllTasks() {
-    if (switchView('tasks') === false) return;
-    getElement('statusTabs').querySelector('[data-filter="all"]').click();
-    getElement('catRow').querySelector('[data-cat="all"]').click();
+    switchView('tasks', false, () => {
+      getElement('statusTabs').querySelector('[data-filter="all"]').click();
+      getElement('catRow').querySelector('[data-cat="all"]').click();
+    });
   }
 
   // ---------- Init Events ----------
@@ -1350,7 +1353,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
       try {
         const parsed = JSON.parse(e.target.result);
         if (parsed && Array.isArray(parsed.tasks)) {
-          if (!confirm('بازیابی فایل همه داده‌های فعلی این مرورگر را جایگزین می‌کند. ابتدا بکاپ بگیر. ادامه می‌دهی؟')) { event.target.value=''; return; }
+          requestConfirmation('بازیابی فایل همه داده‌های فعلی این مرورگر را جایگزین می‌کند. ابتدا بکاپ بگیر. ادامه می‌دهی؟', () => {
           const previousState = state;
           state = parsed;
           if (!Array.isArray(state.notes)) state.notes = [];
@@ -1365,7 +1368,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
           if (!state.routines) state.routines = [];
           if (!state.settings) state.settings = { userName: 'کاربر', userHandle: '@user', dailyGoal: 5 };
           if (!persist(true)) { state=previousState; event.target.value=''; return; }
-          currentNoteId=null; noteDirty=false; getElement('noteTitle').value=''; getElement('noteFolder').value=''; setNoteContent();
+          currentNoteId=null; noteDirty=false; getElement('noteTitle').value=''; getElement('noteFolder').value=''; getElement('noteEditor').innerHTML='';
           syncSettingsInputs();
           renderDashboard();
           renderAllTaskLists();
@@ -1373,13 +1376,14 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
           renderCalendar(); renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
           showToast('داده‌ها بازیابی شدند');
           event.target.value = '';
+          }, { kind: 'danger', acceptLabel: 'بازیابی داده‌ها', onCancel: () => { event.target.value = ''; } });
         } else showToast('فایل نامعتبر است');
       } catch { showToast('خطا در خواندن فایل'); }
     };
     reader.readAsText(file);
   }
-  function resetAll() {
-    if (!confirm('همه داده‌ها به طور کامل حذف و صفر می‌شوند. مطمئنید؟')) return;
+  function resetAll(force=false) {
+    if (!force) { requestConfirmation('همه داده‌ها به طور کامل حذف و صفر می‌شوند. مطمئنید؟', () => resetAll(true), { kind: 'danger' }); return; }
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(POMO_KEY);
     state = createCleanState();
@@ -1387,7 +1391,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     pomoTotalSec = 25 * 60; pomoLeftSec = 25 * 60; pomoRunning = false;
     clearInterval(pomoInterval);
     savePomoState(); updatePomoUI(); syncSettingsInputs();
-    currentNoteId=null; noteDirty=false; getElement('noteTitle').value=''; getElement('noteFolder').value=''; setNoteContent();
+    currentNoteId=null; noteDirty=false; getElement('noteTitle').value=''; getElement('noteFolder').value=''; getElement('noteEditor').innerHTML='';
     renderDashboard(); renderAllTaskLists(); renderRoutines(); renderCalendar(); renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
     showToast('همه داده‌ها کاملاً پاک شدند');
   }
@@ -1436,7 +1440,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     goal.completed=!goalIsComplete(goal); playFeedback(goal.completed?'check':'undo'); if(!persist(true)) return;
     renderGoals(); showToast(goal.completed?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');
   }
-  function deleteGoal(id) { if(!confirm('این هدف حذف شود؟'))return; state.goals=(state.goals||[]).filter(x=>x.id!==id);persist(true);playFeedback('remove');renderGoals(); }
+  function deleteGoal(id,force=false) { if(!force){requestConfirmation('این هدف حذف شود؟',()=>deleteGoal(id,true),{kind:'delete'});return;} state.goals=(state.goals||[]).filter(x=>x.id!==id);persist(true);playFeedback('remove');renderGoals(); }
   function renderGoals() {
     const box=getElement('goalsList'), dashboard=getElement('dashboardGoals');
     const goals=state.goals||[];
@@ -1456,17 +1460,62 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
       if(!preview.length)dashboard.innerHTML='<div class="card-sub">هدفی نداری؛ از بخش هدف‌ها یکی بساز.</div>';else preview.forEach(g=>dashboard.appendChild(createRow(g,true)));}
   }
 
-  let currentNoteId=null, noteDirty=false, noteEditor;
-  function normalizeNoteHTML(html) { const doc=document.implementation.createHTMLDocument('note'); doc.body.innerHTML=String(html||''); doc.querySelectorAll('script,style,iframe,object,img,svg,video,audio,link').forEach(n=>n.remove()); doc.querySelectorAll('input[type="checkbox"]').forEach(input=>{if(input.closest('[data-type="taskItem"]'))return;const parent=input.closest('p,li,div')||input.parentElement;const list=doc.createElement('ul');list.dataset.type='taskList';const item=doc.createElement('li');item.dataset.type='taskItem';item.dataset.checked=String(input.hasAttribute('checked'));const paragraph=doc.createElement('p');input.remove();while(parent.firstChild)paragraph.append(parent.firstChild);item.append(paragraph);list.append(item);parent.replaceWith(list);});return doc.body.innerHTML; }
-  function setNoteContent(html=''){noteEditor.commands.setContent(normalizeNoteHTML(html),{emitUpdate:false});}
-  function noteFormat(command){const c=noteEditor.chain().focus(), a={bold:'toggleBold',italic:'toggleItalic',bulletList:'toggleBulletList',orderedList:'toggleOrderedList',taskList:'toggleTaskList'};if(command==='clear')c.unsetAllMarks().clearNodes().run();else if(a[command])c[a[command]]().run();}
-  function renderNotes(){const box=getElement('notesList'),sel=getElement('noteFolderFilter');if(!box)return;const all=state.notes||[],q=getElement('noteSearch').value.trim().toLocaleLowerCase('fa');refreshFolderOptions();const filtered=all.filter(n=>{const doc=document.implementation.createHTMLDocument('note');doc.body.innerHTML=normalizeNoteHTML(n.content);const text=((n.title||'')+' '+doc.body.textContent+' '+(n.folder||'')).toLocaleLowerCase('fa');return(!q||text.includes(q))&&(!sel.value||(sel.value==='__none__'?!n.folder:n.folder===sel.value));}).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));box.replaceChildren();if(!filtered.length)box.innerHTML='<div class="empty-state empty-state-compact"><strong>یادداشتی پیدا نشد</strong></div>';filtered.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='note-item'+(n.id===currentNoteId?' active':'');b.innerHTML='<strong></strong><span class="card-sub"></span>';b.querySelector('strong').textContent=n.title;b.querySelector('span').textContent=n.folder||'بدون پوشه';b.onclick=()=>openNote(n.id);box.append(b);});}
-  function showNoteEditor(){getElement('notesLayout').classList.add('editing');}
-  function closeNoteEditor(){if(noteDirty&&!confirm('تغییرات یادداشت ذخیره نشده است. به فهرست برمی‌گردی؟'))return;noteDirty=false;getElement('notesLayout').classList.remove('editing');}
-  function openNote(id){if(noteDirty&&!confirm('تغییرات ذخیره نشده است. یادداشت دیگری باز شود؟'))return;const n=(state.notes||[]).find(x=>x.id===id);if(!n)return;currentNoteId=id;getElement('noteTitle').value=n.title;setNoteContent(n.content);refreshFolderOptions();getElement('noteFolder').value=n.folder||'';noteDirty=false;renderNotes();showNoteEditor();}
-  function newNote(){if(noteDirty&&!confirm('تغییرات ذخیره نشده است. یادداشت جدید باز شود؟'))return;currentNoteId=null;getElement('noteTitle').value='';refreshFolderOptions();getElement('noteFolder').value='';setNoteContent();noteDirty=false;renderNotes();showNoteEditor();}
-  function saveNote(){const title=getElement('noteTitle').value.trim(),content=noteEditor.getHTML(),folder=getElement('noteFolder').value.trim();if(!title){showToast('برای یادداشت عنوان بنویس');return;}const id=currentNoteId||'n_'+Date.now();if(!v7commit(()=>{state.notes ||= [];let n=state.notes.find(x=>x.id===id);if(!n){n={id};state.notes.unshift(n);}Object.assign(n,{title,content,folder,updatedAt:Date.now()});}))return;currentNoteId=id;noteDirty=false;renderNotes();showToast('یادداشت ذخیره شد');}
-  function deleteCurrentNote(){if(!currentNoteId){showToast('یادداشتی انتخاب نشده');return;}if(noteDirty&&!confirm('تغییرات ذخیره‌نشده کنار گذاشته می‌شوند. ادامه می‌دهی؟'))return;if(!confirm('یادداشت به سطل زباله منتقل شود؟'))return;const tid=trashRecord('note',currentNoteId);if(!tid)return;currentNoteId=null;noteDirty=false;setNoteContent();getElement('notesLayout').classList.remove('editing');v7refresh();showToast('یادداشت به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);}
+  let currentNoteId=null, noteDirty=false;
+  function safeNoteHTML(html) {
+    const template=document.createElement('template');template.innerHTML=String(html||'');
+    // Tiptap serializes task state on the list item, sometimes without an input.
+    // Recreate the old editor's checkbox before removing editor-specific attributes.
+    template.content.querySelectorAll('li[data-type="taskItem"]').forEach(item=>{
+      let box=item.querySelector(':scope > label > input[type="checkbox"], :scope > input[type="checkbox"]');
+      if(!box){box=document.createElement('input');box.type='checkbox';item.prepend(box);}
+      box.toggleAttribute('checked',item.getAttribute('data-checked')==='true');
+    });
+    const allowed=new Set(['B','STRONG','I','EM','U','S','STRIKE','P','DIV','BR','UL','OL','LI','BLOCKQUOTE','H1','H2','H3','H4','H5','H6','PRE','CODE','HR','A']);
+    function clean(node) {
+      for(const child of Array.from(node.childNodes)) {
+        if(child.nodeType===Node.TEXT_NODE) continue;
+        if(child.nodeType!==Node.ELEMENT_NODE) { child.remove(); continue; }
+        if(['SCRIPT','STYLE','IFRAME','OBJECT','IMG','SVG','VIDEO','AUDIO'].includes(child.tagName)) {child.remove();continue;}
+        if(child.tagName==='INPUT') { if((child.getAttribute('type')||'').toLowerCase()!=='checkbox'){child.remove();continue;} const checked=child.hasAttribute('checked'); Array.from(child.attributes).forEach(a=>child.removeAttribute(a.name));child.setAttribute('type','checkbox');child.setAttribute('contenteditable','false');child.setAttribute('class','goal-check note-check');if(checked)child.setAttribute('checked','');continue; }
+        clean(child);
+        if(!allowed.has(child.tagName)) { child.replaceWith(...child.childNodes);continue; }
+        const href=child.tagName==='A'?child.getAttribute('href'):null;
+        Array.from(child.attributes).forEach(a=>child.removeAttribute(a.name));
+        if(child.tagName==='A' && href && /^(https?:|mailto:)/i.test(href)) {child.setAttribute('href',href);child.setAttribute('rel','noopener noreferrer');child.setAttribute('target','_blank');}
+      }
+    }
+    clean(template.content);return template.innerHTML;
+  }
+  function pasteNote(e) {e.preventDefault();const html=e.clipboardData.getData('text/html');const text=e.clipboardData.getData('text/plain');if(html) document.execCommand('insertHTML',false,safeNoteHTML(html));else document.execCommand('insertText',false,text); noteDirty=true;}
+  function noteFormat(command) {getElement('noteEditor').focus();document.execCommand(command,false,null);noteDirty=true;}
+  function renderNotes() {
+    const box=getElement('notesList');if(!box)return;box.innerHTML='';
+    const notes=state.notes||[];if(!notes.length)box.innerHTML='<div class="card-sub">یادداشتی نداری.</div>';
+    notes.forEach(note=>{const button=document.createElement('button');button.className='note-item'+(note.id===currentNoteId?' active':'');button.textContent=note.title;button.onclick=()=>openNote(note.id);box.appendChild(button);});
+    if(currentNoteId && !notes.some(n=>n.id===currentNoteId)) currentNoteId=null;
+  }
+  function openNote(id, force=false) {
+    if(noteDirty && !force){requestConfirmation('تغییرات ذخیره نشده است. یادداشت دیگری باز شود؟',()=>openNote(id,true),{kind:'discard'});return;}
+    const n=(state.notes||[]).find(x=>x.id===id);if(!n)return;currentNoteId=id;noteDirty=false;
+    getElement('noteTitle').value=n.title;getElement('noteEditor').innerHTML=safeNoteHTML(n.content);renderNotes();
+  }
+  function newNote(force=false) {
+    if(noteDirty && !force){requestConfirmation('تغییرات ذخیره نشده است. یادداشت جدید باز شود؟',()=>newNote(true),{kind:'discard'});return;}
+    currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteEditor').innerHTML='';renderNotes();getElement('noteTitle').focus();
+  }
+  function saveNote() {
+    const title=getElement('noteTitle').value.trim(), content=safeNoteHTML(getElement('noteEditor').innerHTML);
+    if(!title){showToast('برای یادداشت عنوان بنویس');return;}
+    state.notes ||= [];let n=state.notes.find(x=>x.id===currentNoteId);const prior=n?{...n}:null;
+    if(!n){n={id:'n_'+Date.now()+Math.random().toString(36).slice(2,6)};state.notes.unshift(n);}
+    n.title=title;n.content=content;n.updatedAt=Date.now();
+    if(!persist(true)){if(prior)Object.assign(n,prior);else state.notes=state.notes.filter(x=>x!==n);return;}
+    currentNoteId=n.id;noteDirty=false;getElement('noteEditor').innerHTML=content;renderNotes();playFeedback('save');showToast('یادداشت ذخیره شد');
+  }
+  function deleteCurrentNote(force=false) {
+    if(!currentNoteId){showToast('یادداشتی انتخاب نشده');return;}
+    if(!force){requestConfirmation('این یادداشت حذف شود؟',()=>deleteCurrentNote(true),{kind:'delete'});return;}state.notes=(state.notes||[]).filter(x=>x.id!==currentNoteId);persist(true);currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteEditor').innerHTML='';renderNotes();showToast('یادداشت حذف شد');
+  }
   window.addEventListener('beforeunload', e=>{if(noteDirty || taskDraftDirty() || profileDraftDirty() || settingsDraftDirty() || (getElement('view-goals').classList.contains('active') && getElement('goalTitle').value.trim()) || (getElement('view-routines').classList.contains('active') && routineDraftDirty()) || (getElement('goalStepModal').classList.contains('open') && getElement('goalStepTitle').value.trim()) || (getElement('folderModal').classList.contains('open') && getElement('newFolderName').value.trim())){e.preventDefault();e.returnValue='';}});
 
 // Todoly v7: local-first additions
@@ -1475,12 +1524,20 @@ function v7commit(fn){const old=JSON.parse(JSON.stringify(state)); try{fn();if(!
 function v7refresh(){renderDashboard();renderAllTaskLists();renderNotes();renderTrash();renderActivityReport();if(getElement('view-calendar').classList.contains('active'))renderCalendar();}
 function trashRecord(type,id){const key={task:'tasks',goal:'goals',note:'notes'}[type];if(!key)return null;let tid='trash_'+Date.now()+'_'+Math.random().toString(36).slice(2,9);const idx=state[key].findIndex(x=>x.id===id);if(idx<0)return null;const ok=v7commit(()=>{state.trash ||= [];const [item]=state[key].splice(idx,1);state.trash.unshift({id:tid,type,item,index:idx,deletedAt:Date.now()});});return ok?tid:null;}
 function restoreTrash(id,quiet=false){const record=(state.trash||[]).find(x=>x.id===id);if(!record)return;const key={task:'tasks',goal:'goals',note:'notes'}[record.type];if(!key)return;if(state[key].some(x=>x.id===record.item.id)){showToast('این مورد از قبل وجود دارد');return;}if(!v7commit(()=>{const item=record.item;if(record.type==='task'&&item.completed)item.restoredAt=Date.now();state[key].splice(Math.min(record.index||0,state[key].length),0,item);state.trash=state.trash.filter(x=>x.id!==id);} ))return;v7refresh();if(!quiet)showToast('مورد بازیابی شد');}
-function purgeTrash(id){if(!confirm('این مورد برای همیشه پاک شود؟ این کار قابل بازگشت نیست.'))return;if(v7commit(()=>{state.trash=(state.trash||[]).filter(x=>x.id!==id);})){renderTrash();showToast('برای همیشه حذف شد');}}
+function purgeTrash(id,force=false){if(!force){requestConfirmation('این مورد برای همیشه پاک شود؟ این کار قابل بازگشت نیست.',()=>purgeTrash(id,true),{kind:'danger'});return;}if(v7commit(()=>{state.trash=(state.trash||[]).filter(x=>x.id!==id);})){renderTrash();showToast('برای همیشه حذف شد');}}
 deleteTask=function(id){const tid=trashRecord('task',id);if(!tid)return;playFeedback('remove');v7refresh();showToast('تسک به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);};
-deleteGoal=function(id){if(!confirm('هدف به سطل زباله منتقل شود؟'))return;const tid=trashRecord('goal',id);if(tid){v7refresh();playFeedback('remove');showToast('هدف به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);}};
+deleteGoal=function(id,force=false){if(!force){requestConfirmation('هدف به سطل زباله منتقل شود؟',()=>deleteGoal(id,true),{kind:'delete'});return;}const tid=trashRecord('goal',id);if(tid){v7refresh();playFeedback('remove');showToast('هدف به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);}};
+deleteCurrentNote=function(force=false){if(!currentNoteId){showToast('یادداشتی انتخاب نشده');return;}if(!force){requestConfirmation(noteDirty?'تغییرات ذخیره‌نشده کنار گذاشته می‌شوند و یادداشت به سطل زباله می‌رود. ادامه می‌دهی؟':'یادداشت به سطل زباله منتقل شود؟',()=>deleteCurrentNote(true),{kind:'delete'});return;}const tid=trashRecord('note',currentNoteId);if(!tid)return;currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteFolder').value='';getElement('noteEditor').innerHTML='';v7refresh();showToast('یادداشت به سطل زباله منتقل شد','بازگردانی',()=>restoreTrash(tid),6000);};
 function renderTrash(){const box=getElement('trashList');if(!box)return;box.innerHTML='';const rows=state.trash||[];if(!rows.length){box.innerHTML='<div class="empty">سطل زباله خالی است.</div>';return;}rows.forEach(r=>{const row=document.createElement('div');row.className='trash-row';const txt=document.createElement('div');const title=document.createElement('strong');title.textContent=r.item?.title||'بدون عنوان';const sub=document.createElement('div');sub.className='card-sub';sub.textContent=({task:'تسک',goal:'هدف',note:'یادداشت'}[r.type]||'مورد')+' • '+(r.deletedAt?new Date(r.deletedAt).toLocaleDateString('fa-IR'):'');txt.append(title,sub);const actions=document.createElement('div');actions.className='v7-actions';const restore=document.createElement('button');restore.className='btn btn-ghost';restore.textContent='بازیابی';restore.onclick=()=>restoreTrash(r.id);const purge=document.createElement('button');purge.className='btn btn-ghost';purge.textContent='حذف دائمی';purge.onclick=()=>purgeTrash(r.id);actions.append(restore,purge);row.append(txt,actions);box.appendChild(row);});}
 addGoal=function(){const inp=getElement('goalTitle'),title=inp.value.trim(),period=getElement('goalPeriod').value;if(!title){showToast('برای هدف عنوان بنویس');return;}const {start,end}=goalBounds(period);if(!v7commit(()=>{state.goals ||= [];state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});}))return;inp.value='';renderGoals();playFeedback('save');showToast('هدف اضافه شد');};
 toggleGoal=function(id){const goal=(state.goals||[]).find(g=>g.id===id);if(!goal)return;const complete=!goalIsComplete(goal);if(!v7commit(()=>goal.completed=complete))return;playFeedback(complete?'check':'undo');renderGoals();showToast(complete?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');};
+function insertNoteChecklist(){const ed=getElement('noteEditor');ed.focus();document.execCommand('insertHTML',false,'<p><input type="checkbox" contenteditable="false"> مورد جدید</p>');noteDirty=true;}
+function noteCheckboxChanged(e){if(e.target.matches('input[type=checkbox]')){e.target.toggleAttribute('checked',e.target.checked);noteDirty=true;}}
+renderNotes=function(){const box=getElement('notesList');if(!box)return;box.innerHTML='';const all=state.notes||[];const query=getElement('noteSearch').value.trim().toLocaleLowerCase('fa');const sel=getElement('noteFolderFilter');const current=sel.value;const folders=folderNames();sel.innerHTML='<option value="">همه پوشه‌ها</option><option value="__none__">بدون پوشه</option>';folders.forEach(folder=>{let o=document.createElement('option');o.value=folder;o.textContent=folder;sel.append(o);});sel.value=[...sel.options].some(o=>o.value===current)?current:'';const filtered=all.filter(n=>{const tmp=document.createElement('div');tmp.innerHTML=safeNoteHTML(n.content);const text=((n.title||'')+' '+tmp.textContent+' '+(n.folder||'')).toLocaleLowerCase('fa');return (!query||text.includes(query))&&(!sel.value||(sel.value==='__none__'?!n.folder:n.folder===sel.value));}).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||(b.updatedAt||0)-(a.updatedAt||0));if(!filtered.length)box.innerHTML=all.length?'<div class="empty-state empty-state-compact"><strong>یادداشتی پیدا نشد</strong><p>عبارت جستجو یا پوشه را تغییر بده.</p></div>':'<div class="empty-state empty-state-compact"><strong>هنوز یادداشتی نداری</strong><p>عنوان و متن اولین یادداشتت را در ویرایشگر بنویس و ذخیره کن.</p></div>'; filtered.forEach(note=>{const b=document.createElement('button');b.className='note-item'+(note.id===currentNoteId?' active':'');const title=document.createElement('strong');title.textContent=(note.pinned?'📌 ':'')+note.title;const sub=document.createElement('span');sub.className='card-sub';sub.textContent=note.folder||'بدون پوشه';b.append(title,sub);b.onclick=()=>openNote(note.id);box.append(b);});if(currentNoteId&&!all.some(n=>n.id===currentNoteId))currentNoteId=null;const pin=getElement('notePinBtn');const currentNote=all.find(n=>n.id===currentNoteId);pin.textContent=currentNote?.pinned?'برداشتن سنجاق':'سنجاق یادداشت';pin.setAttribute('aria-pressed',String(!!currentNote?.pinned));};
+openNote=function(id,force=false){if(noteDirty&&!force){requestConfirmation('تغییرات ذخیره نشده است. یادداشت دیگری باز شود؟',()=>openNote(id,true),{kind:'discard'});return;}const n=(state.notes||[]).find(x=>x.id===id);if(!n)return;currentNoteId=id;noteDirty=false;getElement('noteTitle').value=n.title;getElement('noteFolder').value=n.folder||'';getElement('noteEditor').innerHTML=safeNoteHTML(n.content);renderNotes();};
+newNote=function(force=false){if(noteDirty&&!force){requestConfirmation('تغییرات ذخیره نشده است. یادداشت جدید باز شود؟',()=>newNote(true),{kind:'discard'});return;}currentNoteId=null;noteDirty=false;getElement('noteTitle').value='';getElement('noteFolder').value='';getElement('noteEditor').innerHTML='';renderNotes();getElement('noteTitle').focus();};
+saveNote=function(){const title=getElement('noteTitle').value.trim(),content=safeNoteHTML(getElement('noteEditor').innerHTML),folder=getElement('noteFolder').value.trim();if(!title){showToast('برای یادداشت عنوان بنویس');return;}let id=currentNoteId||'n_'+Date.now()+Math.random().toString(36).slice(2,6);if(!v7commit(()=>{state.notes ||= [];let n=state.notes.find(x=>x.id===id);if(!n){n={id};state.notes.unshift(n);}Object.assign(n,{title,content,folder,updatedAt:Date.now()});}))return;currentNoteId=id;noteDirty=false;getElement('noteEditor').innerHTML=content;renderNotes();playFeedback('save');showToast('یادداشت ذخیره شد');};
+function toggleNotePin(){const n=state.notes.find(x=>x.id===currentNoteId);if(!n){showToast('ابتدا یادداشت را ذخیره کن');return;}if(v7commit(()=>n.pinned=!n.pinned))renderNotes();}
 const originalReport=renderActivityReport;
 renderActivityReport=function(){originalReport();const box=getElement('reportCompare');if(!box)return;const days=reportDays;function sum(from,to){const seq=Array.from({length:days},(_,i)=>offsetISO(from+i));const count=seq.map(getDayCount);return {n:count.reduce((a,b)=>a+b,0),active:count.filter(n=>n>0).length,minutes:(state.pomodoroLogs||[]).filter(x=>x.date>=seq[0]&&x.date<=seq[seq.length-1]&&Number(x.minutes)>=15).reduce((a,x)=>a+(Number(x.minutes)||0),0),start:seq[0],end:seq[seq.length-1]};}const a=sum(1-days,0),b=sum(1-2*days,-days);const metric=(label,x,y)=>`<div class="compare-metric"><span>${label}</span><strong>${fa(x)} <small>در برابر</small> ${fa(y)}</strong><small>${x===y?'بدون تغییر':fa(Math.abs(x-y))+(x>y?' بیشتر':' کمتر')}</small></div>`;box.innerHTML=`<div class="compare-head"><strong>مقایسه با ${fa(days)} روز قبل‌تر</strong><span class="card-sub">${formatPersianDate(b.start)} تا ${formatPersianDate(b.end)}</span></div><div class="compare-grid">${metric('فعالیت',a.n,b.n)}${metric('روز فعال',a.active,b.active)}${metric('دقیقه تمرکز',a.minutes,b.minutes)}</div><div class="card-sub">عدد اول مربوط به بازه انتخابی و عدد دوم مربوط به بازه قبل است.</div>`;};
 
@@ -1488,8 +1545,17 @@ renderActivityReport=function(){originalReport();const box=getElement('reportCom
 function folderNames(){return [...new Set([...(state.noteFolders||[]),...(state.notes||[]).map(n=>n.folder||'')].map(x=>String(x).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));}
 function refreshFolderOptions(){const filter=getElement('noteFolderFilter'), picker=getElement('noteFolder');const f=filter.value,p=picker.value;const names=folderNames();filter.replaceChildren(new Option('همه پوشه‌ها',''),new Option('بدون پوشه','__none__'));picker.replaceChildren(new Option('بدون پوشه',''));for(const n of names){const count=(state.notes||[]).filter(note=>note.folder===n).length;filter.add(new Option(n+' ('+fa(count)+')',n));picker.add(new Option(n,n));}filter.value=[...filter.options].some(o=>o.value===f)?f:'';picker.value=[...picker.options].some(o=>o.value===p)?p:'';}
 function openFolderForm(){getElement('newFolderName').value='';getElement('folderModal').classList.add('open');setTimeout(()=>getElement('newFolderName').focus(),50);}
-function closeFolderModal(force=false){const modal=getElement('folderModal');if(!modal.classList.contains('open'))return true;if(!force&&getElement('newFolderName').value.trim()&&!confirm('نام پوشه ذخیره نشده است. از فرم خارج می‌شوی؟'))return false;modal.classList.remove('open');getElement('newFolderName').value='';return true;}
+function closeFolderModal(force=false){const modal=getElement('folderModal');if(!modal.classList.contains('open'))return true;if(!force&&getElement('newFolderName').value.trim()){requestConfirmation('نام پوشه ذخیره نشده است. از فرم خارج می‌شوی؟',()=>closeFolderModal(true),{kind:'discard'});return false;}modal.classList.remove('open');getElement('newFolderName').value='';return true;}
 function createFolder(e){e.preventDefault();const inp=getElement('newFolderName');const name=inp.value.trim();if(!name){showToast('نام پوشه را بنویس');return;}let found=folderNames().find(n=>n.toLocaleLowerCase('fa')===name.toLocaleLowerCase('fa'));if(!found){if(!v7commit(()=>{state.noteFolders ||= [];state.noteFolders.push(name);} ))return;found=name;}refreshFolderOptions();getElement('noteFolder').value=found;noteDirty=true;inp.value='';closeFolderModal(true);renderNotes();showToast('پوشه آماده انتخاب است');}
+const v7RenderNotes=renderNotes;
+renderNotes=function(){v7RenderNotes();refreshFolderOptions();renderFolderSummary();};
+function renderFolderSummary(){
+  const box=getElement('folderSummary'); if(!box)return; box.replaceChildren();
+  const notes=state.notes||[], filter=getElement('noteFolderFilter');
+  const folders=[['همه یادداشت‌ها','',notes.length],['بدون پوشه','__none__',notes.filter(n=>!n.folder).length],...folderNames().map(name=>[name,name,notes.filter(n=>n.folder===name).length])];
+  folders.forEach(([name,value,count])=>{const b=document.createElement('button');b.type='button';b.className='folder-chip'+(filter.value===value?' active':'');b.setAttribute('aria-pressed',String(filter.value===value));const text=document.createElement('span');text.textContent=name;const num=document.createElement('small');num.textContent=fa(count);num.setAttribute('aria-label',`${fa(count)} یادداشت`);b.append(text,num);b.onclick=()=>{filter.value=value;renderNotes();};box.append(b);});
+}
+openNote=function(id,force=false){if(noteDirty&&!force){requestConfirmation('تغییرات ذخیره نشده است. یادداشت دیگری باز شود؟',()=>openNote(id,true),{kind:'discard'});return;}const n=(state.notes||[]).find(x=>x.id===id);if(!n)return;currentNoteId=id;noteDirty=false;getElement('noteTitle').value=n.title;getElement('noteEditor').innerHTML=safeNoteHTML(n.content);refreshFolderOptions();getElement('noteFolder').value=n.folder||'';renderNotes();};
 let trashFilter='all';
 renderTrash=function(){const box=getElement('trashList');if(!box)return;const all=state.trash||[];document.querySelectorAll('[data-trash-filter]').forEach(b=>{let v=b.dataset.trashFilter;b.classList.toggle('active',v===trashFilter);b.setAttribute('aria-pressed',String(v===trashFilter));b.querySelector('small').textContent=fa(v==='all'?all.length:all.filter(r=>r.type===v).length);});const rows=all.filter(r=>trashFilter==='all'||r.type===trashFilter);box.innerHTML='';if(!rows.length){box.innerHTML='<div class="empty">موردی برای نمایش نیست.</div>';return;}rows.forEach(r=>{const row=document.createElement('div');row.className='trash-row';const txt=document.createElement('div');const title=document.createElement('strong');title.textContent=r.item?.title||'بدون عنوان';const sub=document.createElement('div');sub.className='card-sub';sub.textContent=({task:'تسک',goal:'هدف',note:'یادداشت'}[r.type]||'مورد')+' • '+(r.deletedAt?new Date(r.deletedAt).toLocaleDateString('fa-IR'):'');txt.append(title,sub);const actions=document.createElement('div');actions.className='v7-actions';const restore=document.createElement('button');restore.className='btn btn-ghost';restore.textContent='بازیابی';restore.onclick=()=>restoreTrash(r.id);const purge=document.createElement('button');purge.className='btn btn-ghost';purge.textContent='حذف دائمی';purge.onclick=()=>purgeTrash(r.id);actions.append(restore,purge);row.append(txt,actions);box.appendChild(row);});};
 function setTrashFilter(type){trashFilter=type;renderTrash();}
@@ -1544,12 +1610,12 @@ const tdOriginalGoals=renderGoals;
 renderGoals=function(){tdOriginalGoals();document.querySelectorAll('#goalsList .goal-item').forEach(card=>{const content=card.querySelector('.goal-content'),steps=card.querySelector(':scope > .goal-steps'),form=card.querySelector(':scope > .goal-step-form');if(steps)content.append(steps);if(form)content.append(form);});};
 // Task-like cards with the original trash counters and actions.
 renderTrash=function(){const box=getElement('trashList'),all=state.trash||[];if(!box)return;document.querySelectorAll('[data-trash-filter]').forEach(b=>{const k=b.dataset.trashFilter;b.classList.toggle('active',k===trashFilter);b.setAttribute('aria-pressed',String(k===trashFilter));b.querySelector('small').textContent=fa(k==='all'?all.length:all.filter(r=>r.type===k).length);});const clear=getElement('emptyTrash');if(clear)clear.disabled=!all.length;const rows=all.filter(r=>trashFilter==='all'||r.type===trashFilter);box.replaceChildren();if(!rows.length){const empty=document.createElement('div');empty.className='empty-state';empty.innerHTML=all.length?'<strong>موردی در این دسته نیست</strong><p>برای دیدن موارد دیگر، فیلتر سطل زباله را تغییر بده.</p>':'<strong>سطل زباله خالی است</strong><p>تسک‌ها، هدف‌ها و یادداشت‌های حذف‌شده اینجا قرار می‌گیرند.</p>';box.append(empty);return;}for(const r of rows){const card=document.createElement('div');card.className='task-card trash-card';const main=document.createElement('div');main.className='task-main';const top=document.createElement('div');top.className='task-top';const title=document.createElement('span');title.className='task-title';title.textContent=r.item?.title||'بدون عنوان';const tag=document.createElement('span');tag.className='tag tag-cat';tag.textContent=({task:'تسک',goal:'هدف',note:'یادداشت'}[r.type]||'مورد');top.append(title,tag);const meta=document.createElement('div');meta.className='task-meta';meta.textContent=r.deletedAt?'حذف‌شده در '+new Date(r.deletedAt).toLocaleDateString('fa-IR'):'';main.append(top,meta);const actions=document.createElement('div');actions.className='task-actions trash-card-actions';const restore=document.createElement('button');restore.className='icon-act';restore.type='button';restore.title='بازیابی';restore.setAttribute('aria-label','بازیابی');restore.innerHTML=''+icon('refresh-circle')+'';restore.onclick=()=>restoreTrash(r.id);const del=document.createElement('button');del.className='icon-act del';del.type='button';del.title='حذف دائمی';del.setAttribute('aria-label','حذف دائمی');del.innerHTML=V8_ICONS.trash;del.onclick=()=>purgeTrash(r.id);actions.append(restore,del);card.append(main,actions);box.append(card);}};
-function emptyTrash(){const count=(state.trash||[]).length;if(!count)return;if(!confirm('همه '+fa(count)+' مورد سطل زباله برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.'))return;if(v7commit(()=>{state.trash=[];})){renderTrash();playFeedback('remove');showToast('سطل زباله خالی شد');}}
+function emptyTrash(force=false){const count=(state.trash||[]).length;if(!count)return;if(!force){requestConfirmation('همه '+fa(count)+' مورد سطل زباله برای همیشه حذف شوند؟ این کار قابل بازگشت نیست.',()=>emptyTrash(true),{kind:'danger'});return;}if(v7commit(()=>{state.trash=[];})){renderTrash();playFeedback('remove');showToast('سطل زباله خالی شد');}}
 // Feedback only after successful actions; the existing sound switch still controls it.
 const tdStar=toggleStar;toggleStar=function(id){const before=state.tasks.find(t=>t.id===id)?.starred;tdStar(id);const after=state.tasks.find(t=>t.id===id)?.starred;if(before!==after)playFeedback(after?'save':'undo');};
 const tdRestore=restoreTrash;restoreTrash=function(id,quiet=false){const before=(state.trash||[]).length;tdRestore(id,quiet);if((state.trash||[]).length<before)playFeedback('undo');};
 const tdPurge=purgeTrash;purgeTrash=function(id){const before=(state.trash||[]).length;tdPurge(id);if((state.trash||[]).length<before)playFeedback('remove');};
-const tdDeleteNote=deleteCurrentNote;deleteCurrentNote=function(){const before=(state.trash||[]).length;tdDeleteNote();if((state.trash||[]).length>before)playFeedback('remove');};
+const tdDeleteNote=deleteCurrentNote;deleteCurrentNote=function(force=false){const before=(state.trash||[]).length;tdDeleteNote(force);if((state.trash||[]).length>before)playFeedback('remove');};
 const tdCreateFolder=createFolder;createFolder=function(e){const before=(state.noteFolders||[]).length;tdCreateFolder(e);if((state.noteFolders||[]).length>before)playFeedback('save');};
 
 // The actual goal object stays in state; the modal holds only its id.
@@ -1562,7 +1628,7 @@ function openGoalStepModal(id){
 }
 function closeGoalStepModal(force=false){
   const modal=getElement('goalStepModal');if(!modal.classList.contains('open'))return;
-  if(!force && getElement('goalStepTitle').value.trim() && !confirm('عنوان قدم ذخیره نشده است. از فرم خارج می‌شوی؟'))return;
+  if(!force && getElement('goalStepTitle').value.trim()){requestConfirmation('عنوان قدم ذخیره نشده است. از فرم خارج می‌شوی؟',()=>closeGoalStepModal(true),{kind:'discard'});return;}
   modal.classList.remove('open');activeStepGoalId=null;getElement('goalStepTitle').value='';
   if(stepReturnFocus?.isConnected)stepReturnFocus.focus();stepReturnFocus=null;
 }
@@ -1618,7 +1684,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     exportJSON,
     importJSON,
     jalaliNav,
+    insertNoteChecklist,
     newNote,
+    noteCheckboxChanged,
     noteFormat,
     onTaskRecurrenceChange,
     openFolderForm,
@@ -1628,6 +1696,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     openSearchModal,
     openSidebar,
     openTaskModal,
+    pasteNote,
     pickRandomTheme,
     postponeTask,
     renderFocusQueue,
@@ -1653,6 +1722,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     togglePomoPicker,
     togglePomodoro,
     toggleSidebarCollapse,
+    toggleNotePin,
     toggleStar,
     toggleStreakPause,
     toggleSub,
@@ -1661,7 +1731,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     markNoteDirty, removeDraftSub, removeDraftRoutineItem
   });
   // ---------- Boot ----------
-  noteEditor=new Editor({element:getElement('noteEditor'),extensions:[StarterKit,TaskList,TaskItem.configure({nested:true})],content:'',editorProps:{attributes:{role:'textbox','aria-multiline':'true',dir:'rtl'}},onUpdate:()=>{noteDirty=true;}});
   initTheme();
   initAppearance();
   syncSoundToggle();
