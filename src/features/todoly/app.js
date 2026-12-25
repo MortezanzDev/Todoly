@@ -1,10 +1,13 @@
+import { mountActivityPages } from '../activity/pages.jsx';
 import { requestConfirmation } from '../../shared/dom/confirmation.js';
 import { POMO_KEY, createCleanState, normalizeState, removeRetiredGoalFields } from '../storage/state.js';
 import { createAppStore } from '../app-state/store.js';
 import { createNotesController } from '../notes/controller.js';
+import { createPomodoroController } from '../pomodoro/controller.js';
+import { mountPomodoroPage } from '../pomodoro/page.jsx';
 import { mountNotesPage } from '../notes/page.jsx';
 import { mountTrashPage } from '../trash/page.jsx';
-import { goalPeriods, goalBounds, goalIsComplete } from '../goals/model.js';
+import { goalBounds, goalIsComplete } from '../goals/model.js';
 import { createGoalDraft, mountGoalsPage } from '../goals/page.jsx';
 import { activateRecurringTasks } from '../recurrence/activate.js';
 import { createRoutinesController } from '../routines/controller.js';
@@ -17,7 +20,7 @@ import { escapeHtml } from '../../shared/dom/escape-html.js';
 import { icon } from '../../shared/icons/index.js';
 import { createAppearance } from '../appearance/index.js';
 import { fa, todayISO, offsetISO, toJalali, toGregorian, J_MONTHS, isoToJalali, jalaliToISO, formatPersianDate, formatPersianFullDate, jalaliMonthLength } from '../../shared/date/jalali.js';
-import { firstScheduledDate, getNextDateAfterTask, getRecurrenceLabel, captureSeriesTemplate } from '../recurrence/rules.js';
+import { firstScheduledDate, getNextDateAfterTask, captureSeriesTemplate } from '../recurrence/rules.js';
 
 export function initializeTodoly({ pages }) {
   const getElement = pages.getElement;
@@ -42,8 +45,11 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   mountRoutinesPage(getElement('routines-react-root'), appStore, routinesController);
   mountCalendarPage(getElement('calendar-react-root'), appStore, {onOpen:id=>openTaskModal(id),onDrop:(id,iso)=>{if(!iso){showToast('تسک روی هیچ روزی رها نشد');return;}const task=state.tasks.find(t=>t.id===id);if(!task)return;if(!v7commit(()=>{task.dueDate=iso;}))return;renderDashboard();renderAllTaskLists();playFeedback('save');showToast(`تاریخ «${task.title}» به ${formatPersianDate(iso)} تغییر کرد`);}});
   const renderCalendar = () => {};
+  const pomodoro = createPomodoroController({storage:localStorage,commit:fn=>v7commit(()=>fn(state)),feedback:playFeedback,unlock:unlockSound,toast:showToast});
+  mountPomodoroPage(getElement('pomodoro-react-root'),appStore,pomodoro,{toast:showToast,showTasks:()=>switchView('tasks')});
   const taskFilters = createTaskFilters();
   mountTasksPage(getElement('tasks-react-root'),appStore,taskFilters,{open:id=>openTaskModal(id),toggle:id=>toggleComplete(id),toggleSub:(id,sub)=>toggleSub(id,sub),postpone:id=>postponeTask(id),star:id=>toggleStar(id),remove:id=>deleteTask(id)});
+  mountActivityPages(getElement('dashboard-react-root'),getElement('activity-react-root'),appStore,{view:name=>switchView(name),pause:()=>toggleStreakPause(),toggleGoal:id=>toggleGoal(id),tasks:{open:id=>openTaskModal(id),toggle:id=>toggleComplete(id),toggleSub:(id,sub)=>toggleSub(id,sub),postpone:id=>postponeTask(id),star:id=>toggleStar(id),remove:id=>deleteTask(id)}});
   const goalDraft = createGoalDraft();
   mountGoalsPage(getElement('goals-react-root'), appStore, goalDraft, {
     add:(raw,period)=>{const title=raw.trim();if(!title){showToast('برای هدف عنوان بنویس');return false;}const {start,end}=goalBounds(period);if(!v7commit(()=>{state.goals ||= [];state.goals.unshift({id:'g_'+Date.now()+Math.random().toString(36).slice(2,6),title,period,completed:false,start,end});}))return false;renderGoals();playFeedback('save');showToast('هدف اضافه شد');return true;},
@@ -139,6 +145,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
       renderDashboard();
       renderAllTaskLists();
       renderCalendar();
+      window.dispatchEvent(new Event('todoly:datechange'));
       showToast('روز جدید شروع شد! تسک‌های دوره‌ای فعال شدند');
     }
   }, 30000);
@@ -191,34 +198,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     }
   }
 
-  function getDayCount(iso) {
-    const fromHist = state.dailyHistory[iso] ? state.dailyHistory[iso].length : 0;
-    const fromLog = state.activityLog[iso] || 0;
-    const fromTasks = state.tasks.filter(t => {
-      if (!t.completed) return false;
-      const d = t.completedDate || (t.completedAt ? new Date(t.completedAt).toISOString().split('T')[0] : null);
-      return d === iso;
-    }).length;
-    const fromArch = (state.archivedTasks || []).filter(t => {
-      if (!t.completed) return false;
-      const d = t.completedDate || (t.completedAt ? new Date(t.completedAt).toISOString().split('T')[0] : null);
-      return d === iso;
-    }).length;
-    return Math.max(fromHist, fromLog, fromTasks, fromArch);
-  }
-
-  function calculateRealStreaks() {
-    const pauses = new Set(state.streakPauses || []);
-    let current=0, best=0, run=0, chain=true;
-    for (let i=0; i<=365; i++) {
-      const iso = offsetISO(-i), active = getDayCount(iso) > 0, paused = pauses.has(iso);
-      if (active) { run++; best = Math.max(best,run); }
-      else if (!paused) run=0;
-      if (i===0 && !active && !paused) continue; // Today may still be in progress.
-      if (chain) { if (active) current++; else if (!paused) chain=false; }
-    }
-    return { current, best:Math.max(best,current) };
-  }
   function toggleStreakPause() {
     const today=todayISO(); state.streakPauses ||= [];
     const index=state.streakPauses.indexOf(today);
@@ -227,375 +206,13 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     showToast(index>=0 ? 'استراحت امروز لغو شد' : 'امروز روز استراحت زنجیره است');
   }
 
-  // ---------- Year Heatmap ----------
-  let selectedHeatmapYear = null;
-
-  function initYearSelects() {
-    const jy = isoToJalali(todayISO())[0];
-    if (!selectedHeatmapYear) selectedHeatmapYear = jy;
-    const years = [jy, jy + 1, jy + 2, jy + 3];
-    document.querySelectorAll('.hm-year-select').forEach(sel => {
-      sel.innerHTML = years.map(y => `<option value="${y}">سال ${fa(y)}</option>`).join('');
-      sel.value = selectedHeatmapYear;
-      sel.onchange = () => {
-        selectedHeatmapYear = Number(sel.value);
-        document.querySelectorAll('.hm-year-select').forEach(s => s.value = selectedHeatmapYear);
-        renderYearHeatmap('heatmapDash');
-        renderYearHeatmap('heatmapActivity');
-      };
-    });
-  }
-
-  function renderYearHeatmap(gridId) {
-    const grid = getElement(gridId);
-    if (!grid) return;
-    grid.innerHTML = '';
-    const jy = selectedHeatmapYear || isoToJalali(todayISO())[0];
-    const monthLens = Array.from({ length: 12 }, (_, i) => jalaliMonthLength(jy, i + 1));
-    const totalDays = monthLens.reduce((a, b) => a + b, 0);
-    const firstISO = jalaliToISO(jy, 1, 1);
-    const [gy, gm, gd] = firstISO.split('-').map(Number);
-    const startCol = (new Date(gy, gm - 1, gd).getDay() + 1) % 7;
-    const today = todayISO();
-    let maxCol = 0, dayIndex = 0;
-
-    for (let m = 1; m <= 12; m++) {
-      const len = monthLens[m - 1];
-      for (let d = 1; d <= len; d++) {
-        const iso = jalaliToISO(jy, m, d);
-        const slot = startCol + dayIndex;
-        const col = Math.floor(slot / 7) + 1;
-        const row = (slot % 7) + 1;
-        if (col > maxCol) maxCol = col;
-        const isFuture = iso > today;
-        const c = isFuture ? 0 : getDayCount(iso);
-        let lvl = '';
-        if (c === 1) lvl = 'l1';
-        else if (c === 2) lvl = 'l2';
-        else if (c >= 3 && c <= 4) lvl = 'l3';
-        else if (c >= 5) lvl = 'l4';
-
-        const cell = document.createElement('div');
-        cell.className = 'hm-cell ' + lvl + (isFuture ? ' future' : '') + (iso === today ? ' today-cell' : '');
-        cell.style.gridColumn = col;
-        cell.style.gridRow = row;
-        cell.title = isFuture ? `${formatPersianFullDate(iso)} (آینده)` : `${formatPersianFullDate(iso)}: ${fa(c)} فعالیت`;
-        grid.appendChild(cell);
-        dayIndex++;
-      }
-    }
-    grid.style.gridTemplateColumns = `repeat(${maxCol}, 11px)`;
-    const info = getElement(gridId + '-info');
-    if (info) info.textContent = `سال ${fa(jy)} • ${fa(totalDays)} روز • هر مربع یک روز`;
-  }
-
-  // ---------- Dashboard ----------
-  let chartDaysRange = 7;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const numberAnimations = new WeakMap();
-  function animateNumber(el, target, animate = true) {
-    if (!el) return;
-    const old = numberAnimations.get(el);
-    if (old?.raf) cancelAnimationFrame(old.raf);
-    const from = old?.value ?? 0;
-    const record = { value: from, raf: null };
-    numberAnimations.set(el, record);
-    if (!animate || reducedMotion.matches || from === target) {
-      record.value = target; el.textContent = fa(target); return;
-    }
-    let start;
-    function frame(now) {
-      if (start === undefined) start = now;
-      const progress = Math.min(1, (now - start) / 650);
-      record.value = Math.round(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
-      el.textContent = fa(record.value);
-      if (progress < 1) record.raf = requestAnimationFrame(frame);
-      else { record.value = target; record.raf = null; }
-    }
-    record.raf = requestAnimationFrame(frame);
-  }
-  let previousRingFilled = 0;
-
+  // React owns the dashboard and report content; these update shared shell only.
   function renderDashboard() {
-    const now = new Date();
-    getElement('persianDate').textContent = formatPersianFullDate(todayISO());
-    const hr = now.getHours();
-    const greet = hr < 12 ? 'صبح بخیر' : hr < 17 ? 'ظهر بخیر' : 'عصر بخیر';
-    const firstName = (state.settings.userName || 'کاربر').split(' ')[0];
-    getElement('greetingTitle').textContent = `${greet}، ${firstName}`;
     getElement('sideUserName').textContent = state.settings.userName || 'کاربر';
     getElement('sideUserHandle').textContent = state.settings.userHandle || '@user';
-
-    const goal = state.settings.dailyGoal || 5;
-    const todayDone = getDayCount(todayISO());
-    const left = Math.max(0, goal - todayDone);
-    getElement('heroSubtitle').innerHTML = left > 0
-      ? `<strong class="!text-ui-accent-light">${fa(left)}</strong> تسک دیگر تا رسیدن به هدف روزانه مانده.`
-      : `هدف امروز تکمیل شد! عالی بود 🎉`;
-
-    renderGoalRing(todayDone, goal);
-    renderLineChart();
-    renderStreakReal();
-    renderYearHeatmap('heatmapDash');
-    renderSummaryCard();
-    renderPomodoroWidgets();
-    renderGoals();
-
-    const sorted = [...state.tasks].sort((a, b) => {
-      if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
-      if (!!a.starred !== !!b.starred) return Number(!!b.starred)-Number(!!a.starred);
-      const aToday = a.dueDate === todayISO() ? 0 : 1;
-      const bToday = b.dueDate === todayISO() ? 0 : 1;
-      return aToday - bToday;
-    }).slice(0, 4);
-    renderListInto('dashTaskList', sorted);
+    getElement('navAllCount').textContent = fa(state.tasks.filter(t=>!t.completed).length);
   }
-
-  function renderGoalRing(done, goal) {
-    const svg = getElement('goalRingSvg');
-    const segs = 36;
-    const ratio = Math.min(1, done / goal);
-    const filled = Math.round(ratio * segs);
-    const cx = 86, cy = 86, r = 68;
-    let html = '';
-    for (let i = 0; i < segs; i++) {
-      const a = (i / segs) * Math.PI * 2 - Math.PI / 2;
-      const x1 = cx + (r - 7) * Math.cos(a), y1 = cy + (r - 7) * Math.sin(a);
-      const x2 = cx + (r + 7) * Math.cos(a), y2 = cy + (r + 7) * Math.sin(a);
-      const on = i < filled;
-      const isNew = on && i >= previousRingFilled;
-      html += `<line ${isNew ? 'class="goal-segment-new"' : ''} x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${on ? 'var(--accent)' : 'var(--border-hi)'}" stroke-width="6.5" stroke-linecap="round" style="${on ? 'filter:drop-shadow(0 0 4px var(--accent-glow));' : ''}${isNew ? `animation-delay:${(i - previousRingFilled) * .018}s;` : ''}"/>`;
-    }
-    svg.innerHTML = html;
-    previousRingFilled = filled;
-    animateNumber(getElement('ringDoneNum'), done);
-    getElement('ringGoalOf').textContent = `از ${fa(goal)}`;
-    getElement('ringLeftText').textContent = Math.max(0, goal - done) === 0 ? 'تکمیل شد' : `${fa(Math.max(0, goal - done))} تا دیگر`;
-    getElement('ringPctText').textContent = `${fa(Math.round(ratio * 100))}٪`;
-  }
-
-  function renderLineChart(which = 'dashboard') {
-    const isReport = which === 'activity';
-    const tooltipEl = getElement('activityTooltip');
-    if (tooltipEl) tooltipEl.hidden = true;
-    const wrap = getElement(isReport ? 'reportChartWrap' : 'lineChartWrap');
-    const svg = getElement(isReport ? 'reportChartSvg' : 'lineChartSvg');
-    const labelsRow = getElement(isReport ? 'reportChartLabels' : 'lineChartLabels');
-    if (!wrap || !svg) return;
-    const W = Math.max(240, Math.floor(wrap.clientWidth || 540)), H = 145;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const padX = 14, padT = 18, padB = 12;
-    const innerW = W - padX * 2, innerH = H - padT - padB;
-    const days = isReport ? reportDays : chartDaysRange;
-    const series = [];
-    let total = 0;
-    for (let i = days - 1; i >= 0; i--) {
-      const iso = offsetISO(-i);
-      const count = getDayCount(iso);
-      total += count;
-      const [jy, jm, jd] = isoToJalali(iso);
-      const [gy, gm, gd] = iso.split('-').map(Number);
-      const dObj = new Date(gy, gm - 1, gd);
-      const label = days <= 7 ? new Intl.DateTimeFormat('fa-IR', { weekday: 'long' }).format(dObj) : `${fa(jd)} ${J_MONTHS[jm - 1].slice(0,4)}`;
-      series.push({ iso, count, label, isToday: i === 0 });
-    }
-    const maxVal = Math.max(4, ...series.map(s => s.count));
-    const pts = series.map((s, idx) => ({
-      ...s,
-      x: padX + ((days - 1 - idx) / Math.max(1, days - 1)) * innerW,
-      y: padT + innerH - (s.count / maxVal) * innerH
-    }));
-    let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[i], p1 = pts[i + 1];
-      const cx = (p0.x + p1.x) / 2;
-      lineD += ` C ${cx.toFixed(1)} ${p0.y.toFixed(1)}, ${cx.toFixed(1)} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-    }
-    const bottomY = padT + innerH;
-    const areaD = `${lineD} L ${pts[pts.length-1].x.toFixed(1)} ${bottomY} L ${pts[0].x.toFixed(1)} ${bottomY} Z`;
-    let gridHtml = '';
-    for (let g = 0; g <= 2; g++) {
-      const gy = padT + (innerH / 2) * g;
-      gridHtml += `<line x1="${padX}" y1="${gy}" x2="${W - padX}" y2="${gy}" stroke="var(--border-hi)" stroke-dasharray="3 4" stroke-width="1"/>`;
-    }
-    let dotsHtml = '', hitHtml = '';
-    pts.forEach((p, idx) => {
-      dotsHtml += `<circle class="chart-dot" tabindex="0" role="button" aria-describedby="activityTooltip" aria-label="${formatPersianDate(p.iso)}: ${fa(p.count)} فعالیت" data-point="${idx}" style="animation-delay:${Math.min(idx * .025, .5)}s" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.count > 0 ? 4 : 2.5}"></circle>`;
-
-    });
-    svg.innerHTML = `<defs><linearGradient id="orangeGrad-${which}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--accent)" stop-opacity="0.30"/><stop offset="100%" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs>${gridHtml}<path class="chart-area-path" style="fill:url(#orangeGrad-${which})" d="${areaD}"/><path class="chart-line-path" pathLength="1" d="${lineD}"/>${dotsHtml}<line class="chart-crosshair" x1="0" x2="0" y1="${padT}" y2="${bottomY}" visibility="hidden"/><circle class="chart-active-point" cx="0" cy="0" r="5" visibility="hidden"/>`;
-
-    const showEvery = days === 7 ? 1 : days === 14 ? 2 : 5;
-    const visibleLabels = series.filter((_, idx) => idx % showEvery === 0 || idx === series.length - 1);
-    labelsRow.style.gridTemplateColumns = `repeat(${visibleLabels.length}, minmax(0, 1fr))`;
-    labelsRow.innerHTML = visibleLabels.map(s => `<div class="chart-label-item ${s.isToday ? 'today' : ''}">${s.label}</div>`).join('');
-    const chartNum = isReport ? null : getElement('chartTotalNum');
-    const chartUnit = isReport ? null : getElement('chartUnit');
-    const chartAvg = getElement(isReport ? 'reportChartAvg' : 'chartAvgText');
-    const averageText = `میانگین روزانه: ${fa((total / days).toFixed(1))}`;
-    if (chartUnit) chartUnit.textContent = 'فعالیت در بازه انتخابی';
-    if (chartAvg) chartAvg.textContent = averageText;
-    if (chartNum) animateNumber(chartNum, total);
-    const tooltip = getElement('activityTooltip');
-    function positionTooltip(x, y) {
-      const rect = tooltip.getBoundingClientRect();
-      const left = Math.max(8, Math.min(window.innerWidth - rect.width - 8, x + 16));
-      const top = Math.max(8, Math.min(window.innerHeight - rect.height - 8, y + 16));
-      tooltip.style.left = `${left}px`; tooltip.style.top = `${top}px`;
-    }
-    function showReport(point, x, y) {
-      const entries = state.dailyHistory[point.iso] || [];
-      const tasks = entries.filter(e => e.category !== 'تمرکز').length;
-      const sessions = entries.filter(e => e.category === 'تمرکز').length;
-      tooltip.replaceChildren();
-      const title = document.createElement('div'); title.className = 'activity-tooltip-title';
-      title.textContent = formatPersianFullDate(point.iso);
-      const totalEl = document.createElement('div'); totalEl.className = 'activity-tooltip-total';
-      totalEl.textContent = `${fa(point.count)} فعالیت`;
-      const detail = document.createElement('div'); detail.className = 'activity-tooltip-breakdown';
-      detail.textContent = `${fa(tasks)} تسک ثبت‌شده · ${fa(sessions)} جلسه تمرکز`;
-      tooltip.append(title, totalEl, detail);
-      if (entries.length) {
-        const list = document.createElement('div'); list.className = 'activity-tooltip-items';
-        entries.slice(0, 4).forEach(item => { const row = document.createElement('div'); row.textContent = `• ${item.title || 'فعالیت'}`; list.appendChild(row); });
-        if (entries.length > 4) { const more = document.createElement('div'); more.textContent = `و ${fa(entries.length - 4)} مورد دیگر`; list.appendChild(more); }
-        tooltip.appendChild(list);
-      }
-      if (point.count > entries.length) {
-        const note = document.createElement('div'); note.className = 'activity-tooltip-breakdown';
-        note.textContent = 'جزئیات بعضی فعالیت‌های قدیمی موجود نیست.'; tooltip.appendChild(note);
-      }
-      tooltip.hidden = false;
-      positionTooltip(x, y);
-    }
-    let activeIndex = -1;
-    const guide = svg.querySelector('.chart-crosshair'), marker = svg.querySelector('.chart-active-point');
-    function resetPoint() {
-      tooltip.hidden = true; activeIndex = -1;
-      guide.setAttribute('visibility','hidden'); marker.setAttribute('visibility','hidden');
-    }
-    function selectPoint(index, x, y) {
-      if (index !== activeIndex) {
-        activeIndex = index; const point = pts[index];
-        guide.setAttribute('x1',point.x); guide.setAttribute('x2',point.x); guide.setAttribute('visibility','visible');
-        marker.setAttribute('cx',point.x); marker.setAttribute('cy',point.y); marker.setAttribute('visibility','visible');
-        showReport(point,x,y);
-      } else positionTooltip(x,y);
-    }
-    svg.onpointermove = e => {
-      const rect = svg.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * W / rect.width;
-      const idx = Math.max(0, Math.min(pts.length-1, Math.round((W-padX-x)/innerW*(pts.length-1))));
-      selectPoint(idx,e.clientX,e.clientY);
-    };
-    svg.onpointerleave = resetPoint;
-    svg.querySelectorAll('.chart-dot').forEach((dot,index) => {
-      dot.addEventListener('focus', () => { const r=dot.getBoundingClientRect(); selectPoint(index,r.right,r.top); });
-      dot.addEventListener('blur', resetPoint);
-    });
-  }
-
-  function renderStreakReal() {
-    const { current, best } = calculateRealStreaks();
-    getElement('curStreak').textContent = fa(current);
-    const pauseBtn = getElement('streakPauseBtn');
-    if (pauseBtn) pauseBtn.textContent = (state.streakPauses || []).includes(todayISO()) ? 'لغو استراحت امروز' : 'استراحت زنجیره برای امروز';
-    getElement('bestStreak').textContent = fa(best);
-    const bars = getElement('streakBars');
-    bars.innerHTML = '';
-    for (let i = 0; i < 7; i++) {
-      const d = document.createElement('div');
-      d.className = 'streak-seg' + (i < Math.min(7, current) ? ' on' : '');
-      if (i < Math.min(7, current)) d.style.animationDelay = (i * 0.04) + 's';
-      bars.appendChild(d);
-    }
-  }
-
-  function renderSummaryCard() {
-    const total = state.tasks.length;
-    const done = state.tasks.filter(t => t.completed).length;
-    const active = total - done;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    getElement('summaryTotalTop').textContent = fa(total);
-    getElement('summaryPctBadge').textContent = `${fa(pct)}٪ تکمیل`;
-    getElement('summaryBarFill').style.width = `${pct}%`;
-    getElement('statTotal').textContent = fa(total);
-    getElement('statActive').textContent = fa(active);
-    getElement('statDone').textContent = fa(done);
-    getElement('navAllCount').textContent = fa(active);
-  }
-
-  // ---------- Tasks Render ----------
-  const renderedTasks = new Map();
-  function renderAllTaskLists() {
-    renderDailyHistoryLog();
-    renderPomodoroTaskSelect();
-  }
-
-  function renderListInto(containerId, list) {
-    const box = getElement(containerId);
-    if (!box) return;
-    const previous = renderedTasks.get(containerId) || new Map();
-    const next = new Map(list.map(task => [task.id, !!task.completed]));
-    renderedTasks.set(containerId, next);
-    box.innerHTML = '';
-    if (list.length === 0) {
-      if (!state.tasks.length) {
-        box.innerHTML = `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${icon('task-square')}</span><strong>هنوز تسکی نداری</strong><p>اولین کاری که می‌خواهی انجام بدهی را اضافه کن.</p><button type="button" class="btn btn-ghost" onclick="openTaskModal()">افزودن اولین تسک</button></div>`;
-      } else {
-        box.innerHTML = `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${icon('search-normal')}</span><strong>تسکی با این فیلتر پیدا نشد</strong><p>برای دیدن موارد دیگر، وضعیت یا دسته‌بندی را تغییر بده.</p></div>`;
-      }
-      return;
-    }
-    list.forEach((task, idx) => {
-      const card = document.createElement('div');
-      if (task._projected) {
-        card.className = 'task-card projected-task motion-enter';
-        card.innerHTML = `<div class="task-main"><div class="task-top"><span class="task-title">${escapeHtml(task.title)}</span><span class="tag tag-cat">${escapeHtml(task.category)}</span></div><div class="task-desc">فردا طبق برنامه تکرار، به تسک‌ها اضافه می‌شود.</div></div><span class="projected-mark">پیش‌نمایش روتین</span>`;
-        box.appendChild(card);
-        return;
-      }
-      const isNew = !previous.has(task.id);
-      const justCompleted = previous.has(task.id) && !previous.get(task.id) && task.completed;
-      card.className = 'task-card' + (task.completed ? ' done' : '') + (isNew ? ' motion-enter' : '');
-      card.style.animationDelay = (Math.min(idx, 7) * 0.025).toFixed(3) + 's';
-      const doneSubs = (task.subtasks || []).filter(s => s.done).length;
-      const totalSubs = (task.subtasks || []).length;
-      const subsHtml = totalSubs > 0 ? `<div class="subtasks-box">${task.subtasks.map(st => `
-        <div class="sub-row ${st.done ? 'done' : ''}" onclick="toggleSub('${task.id}','${st.id}')">
-          <span class="sub-box">${st.done ? ICONS.check : ''}</span><span>${escapeHtml(st.title)}</span>
-        </div>`).join('')}</div>` : '';
-      const recLabel = getRecurrenceLabel(task);
-      const repeatBadge = task.recurrence && task.recurrence !== 'none'
-        ? `<span class="tag tag-repeat">${ICONS.repeat} ${recLabel}</span>` : '';
-      const dueText = task.dueDate ? formatPersianDate(task.dueDate) : '';
-
-      card.innerHTML = `
-        <button type="button" class="check-btn ${task.completed ? 'checked' : ''} ${justCompleted ? 'motion-check' : ''}" aria-label="${task.completed ? 'بازگرداندن تسک به وضعیت انجام‌نشده' : 'تکمیل تسک'}" aria-pressed="${task.completed}" onclick="toggleComplete('${task.id}')">${ICONS.check}</button>
-        <div class="task-main">
-          <div class="task-top">
-            <button type="button" class="task-title task-edit-trigger" onclick="openTaskModal('${task.id}')">${escapeHtml(task.title)}</button>
-            <span class="tag tag-cat">${escapeHtml(task.category)}</span>
-            ${repeatBadge}
-          </div>
-          ${task.desc ? `<div class="task-desc">${escapeHtml(task.desc)}</div>` : ''}
-          <div class="task-meta">
-            ${dueText ? `<span class="meta-item">${ICONS.cal} ${dueText}</span>` : ''}
-            ${totalSubs > 0 ? `<span class="meta-item">☑ ${fa(doneSubs)} از ${fa(totalSubs)} زیرتسک</span>` : ''}
-          </div>
-          ${subsHtml}
-        </div>
-        <div class="task-actions">
-          ${!task.completed && (!task.dueDate || task.dueDate <= todayISO()) ? `<button class="icon-act" title="انتقال به فردا" aria-label="انتقال به فردا" onclick="postponeTask('${task.id}')">${icon('calendar')}</button>` : ''}
-          <button class="icon-act star ${task.starred ? 'on' : ''}" title="ستاره‌دار" aria-label="ستاره‌دار" onclick="toggleStar('${task.id}')">${ICONS.star}</button>
-          <button class="icon-act del" title="حذف" aria-label="حذف" onclick="deleteTask('${task.id}')">${ICONS.trash}</button>
-        </div>`;
-      card.addEventListener('click', event => {
-        if (!event.target.closest('button, a, input, select, textarea, [contenteditable], .sub-row')) openTaskModal(task.id);
-      });
-      box.appendChild(card);
-    });
-  }
+  function renderAllTaskLists() {}
 
   function postponeTask(id) {
     const t = state.tasks.find(x => x.id === id);
@@ -925,151 +542,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     if (getElement('view-calendar').classList.contains('active')) renderCalendar();
   }
 
-  // ---------- Pomodoro ----------
-  let pomoTotalSec = 25 * 60, pomoLeftSec = 25 * 60, pomoRunning = false, pomoInterval = null;
-
-  function loadPomoState() {
-    try {
-      const raw = localStorage.getItem(POMO_KEY);
-      if (!raw) return;
-      const p = JSON.parse(raw);
-      if (p && typeof p.left === 'number') {
-        pomoTotalSec = p.total || 1500;
-        pomoLeftSec = p.left;
-        pomoRunning = !!p.running;
-        if (pomoRunning && p.savedAt) {
-          const elapsed = Math.floor((Date.now() - p.savedAt) / 1000);
-          pomoLeftSec = Math.max(0, pomoLeftSec - elapsed);
-        }
-        const min = Math.round(pomoTotalSec / 60);
-        document.querySelectorAll('.pomo-mode').forEach(b => b.classList.toggle('active', Number(b.dataset.min) === min));
-        if (pomoRunning) startPomoTick();
-      }
-    } catch (e) {}
-  }
-  function savePomoState() {
-    localStorage.setItem(POMO_KEY, JSON.stringify({ total: pomoTotalSec, left: pomoLeftSec, running: pomoRunning, savedAt: Date.now() }));
-  }
-  function renderPomodoroWidgets() { updatePomoUI(); }
-  function buildPomoRingMarkup() {
-    const r = 96, c = 2 * Math.PI * r;
-    const remainRatio = pomoTotalSec > 0 ? pomoLeftSec / pomoTotalSec : 1;
-    const offset = c * (1 - remainRatio);
-    return `
-      <circle cx="110" cy="110" r="${r}" fill="none" stroke="#1b2028" stroke-width="7"/>
-      <circle cx="110" cy="110" r="${r}" fill="none" stroke="var(--accent)" stroke-width="7"
-        stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
-        transform="rotate(-90 110 110)"
-        style="transition:stroke-dashoffset .35s linear, stroke .3s;filter:drop-shadow(0 0 8px var(--accent-glow));"/>`;
-  }
-  function updatePomoUI() {
-    const m = Math.floor(pomoLeftSec / 60), s = pomoLeftSec % 60;
-    const timeStr = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-    const statusStr = pomoRunning ? (pomoTotalSec < 900 ? 'در حال استراحت...' : 'در حال تمرکز...') : 'آماده شروع';
-
-    getElement('pomoTimeDisplay').textContent = timeStr;
-    getElement('pomoStartBtn').textContent = pomoRunning ? 'توقف موقت' : 'شروع تمرکز';
-    getElement('pomoStatusText').textContent = statusStr;
-    getElement('pomoRingSvg').innerHTML = buildPomoRingMarkup();
-
-  }
-
-  function startPomoTick() {
-    clearInterval(pomoInterval);
-    pomoRunning = true;
-    pomoInterval = setInterval(() => {
-      if (pomoLeftSec > 0) { pomoLeftSec--; updatePomoUI(); savePomoState(); }
-      else completePomodoroSession();
-    }, 1000);
-  }
-  function togglePomodoro() {
-    if (pomoRunning) { clearInterval(pomoInterval); pomoRunning = false; playFeedback('timer'); updatePomoUI(); savePomoState(); }
-    else { unlockSound(); playFeedback('timer'); startPomoTick(); updatePomoUI(); savePomoState(); }
-  }
-  function resetPomodoro() {
-    clearInterval(pomoInterval); pomoRunning = false; pomoLeftSec = pomoTotalSec;
-    updatePomoUI(); savePomoState();
-  }
-  function completePomodoroSession() {
-    clearInterval(pomoInterval); pomoRunning = false;
-    const minutes = Math.round(pomoTotalSec / 60);
-    const taskTitle = getElement('pomoTaskSelect').value || 'تمرکز آزاد';
-    if (minutes >= 15) state.pomodoroLogs.unshift({ id: 'p_' + Date.now(), minutes, date: todayISO(), taskTitle, timestamp: Date.now() });
-    if (minutes >= 15) {
-      const today = todayISO();
-      state.activityLog[today] = (state.activityLog[today] || 0) + 1;
-      if (!state.dailyHistory[today]) state.dailyHistory[today] = [];
-      state.dailyHistory[today].unshift({ title: `جلسه تمرکز ${fa(minutes)} دقیقه‌ای (${taskTitle})`, category: 'تمرکز', completedAt: Date.now() });
-    }
-    persist(true);
-    pomoLeftSec = pomoTotalSec;
-    updatePomoUI();
-    renderDashboard();
-    renderPomodoroWidgets();
-    playFeedback('finish');
-    showToast(minutes >= 15 ? `جلسه ${fa(minutes)} دقیقه‌ای ثبت شد!` : 'استراحت تمام شد');
-  }
-  function renderPomodoroTaskSelect() {
-    const active = state.tasks.filter(t => !t.completed);
-    const options = `<option value="">بدون اتصال به تسک خاص</option>` +
-      active.map(t => `<option value="${escapeHtml(t.title)}">${escapeHtml(t.title)}</option>`).join('');
-    const sel = getElement('pomoTaskSelect');
-    const cur = sel.value; sel.innerHTML = options;
-    if (cur && active.some(t => t.title === cur)) sel.value = cur;
-    renderFocusQueue();
-  }
-  function renderFocusQueue() {
-    const box = getElement('focusQueueList'), sel = getElement('pomoTaskSelect');
-    if (!box || !sel) return;
-    const tasks = state.tasks.filter(t=>!t.completed).slice(0,5);
-    box.replaceChildren();
-    if (!tasks.length) { box.innerHTML='<div class="focus-empty">تسک بازی نداری؛ از همه تسک‌ها یک تسک اضافه کن.</div>'; return; }
-    tasks.forEach(task=>{
-      const btn=document.createElement('button'); btn.type='button'; btn.className='focus-task'+(sel.value===task.title?' selected':'');
-      btn.setAttribute('aria-pressed',String(sel.value===task.title));
-      const title=document.createElement('strong'); title.textContent=task.title;
-      const meta=document.createElement('span'); meta.textContent=[task.category||'کار',task.dueDate?formatPersianDate(task.dueDate):''].filter(Boolean).join(' · ');
-      btn.append(title,meta); btn.onclick=()=>{sel.value=task.title;renderFocusQueue();showToast('تسک برای تمرکز انتخاب شد');}; box.appendChild(btn);
-    });
-  }
-
-  // ---------- Daily History & Archive ----------
-  function renderDailyHistoryLog() {
-    const box = getElement('dailyHistoryContainer');
-    if (!box) return;
-    const dates = Object.keys(state.dailyHistory).filter(d => state.dailyHistory[d] && state.dailyHistory[d].length > 0).sort((a,b) => b.localeCompare(a));
-    if (dates.length === 0) { box.innerHTML = `<div class="empty">هنوز تاریخچه‌ای ثبت نشده است.</div>`; return; }
-    box.innerHTML = dates.slice(0, 25).map(dateStr => {
-      const items = state.dailyHistory[dateStr];
-      return `
-        <div class="history-day">
-          <div>
-            <div class="!font-semibold">${formatPersianFullDate(dateStr)}</div>
-            <div class="!text-[0.76rem] !text-ui-secondary !mt-[2px]">${escapeHtml(items.map(x => x.title).join(' • '))}</div>
-          </div>
-          <span class="tag tag-repeat">${fa(items.length)} فعالیت</span>
-        </div>`;
-    }).join('');
-  }
-  function renderArchivedList() {
-    const box = getElement('archivedList');
-    const countEl = getElement('archivedCount');
-    if (!box) return;
-    const arch = state.archivedTasks || [];
-    if (countEl) countEl.textContent = fa(arch.length);
-    if (arch.length === 0) {
-      box.innerHTML = `<div class="empty">موردی در آرشیو نیست.</div>`;
-      return;
-    }
-    box.innerHTML = arch.slice().sort((a,b) => (b.completedAt || 0) - (a.completedAt || 0)).slice(0, 30).map(t => `
-      <div class="history-day">
-        <div>
-          <div class="!font-semibold">${escapeHtml(t.title)}</div>
-          <div class="!text-[0.74rem] !text-ui-secondary">${t.completedDate ? formatPersianFullDate(t.completedDate) : ''} • ${escapeHtml(t.category || 'کار')}</div>
-        </div>
-        <span class="tag tag-cat">آرشیو</span>
-      </div>`).join('');
-  }
+  // Pomodoro UI and timer live in the pomodoro feature.
 
   // ---------- Navigation ----------
   let settingsSnapshot = '';
@@ -1094,15 +567,8 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
     document.querySelectorAll('[data-mobile-view]').forEach(b => { const active = b.dataset.mobileView === name; b.classList.toggle('is-active', active); if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     window.scrollTo(0, 0);
-    if (name === 'dashboard') setTimeout(renderLineChart, 20);
-    else if (name === 'activity') {
-      renderYearHeatmap('heatmapActivity');
-      renderDailyHistoryLog();
-      renderArchivedList();
-      renderActivityReport();
-    } else if (name === 'goals') renderGoals();
+    if (name === 'goals') renderGoals();
     else if (name === 'notes') renderNotes();
-    else if (name === 'pomodoro') renderPomodoroWidgets();
     else if (name === 'calendar') renderCalendar();
     else if (name === 'routines') renderRoutines();
     else if (name === 'trash') renderTrash();
@@ -1119,24 +585,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
   }
 
   // ---------- Init Events ----------
-  document.querySelectorAll('#chartRangePills .range-pill').forEach(p => {
-    p.addEventListener('click', () => {
-      document.querySelectorAll('#chartRangePills .range-pill').forEach(x => x.classList.remove('active'));
-      p.classList.add('active');
-      chartDaysRange = Number(p.dataset.days);
-      renderLineChart();
-    });
-  });
-  document.querySelectorAll('#pomoModes .pomo-mode').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#pomoModes .pomo-mode').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const min = Number(btn.dataset.min);
-      clearInterval(pomoInterval); pomoRunning = false;
-      pomoTotalSec = min * 60; pomoLeftSec = min * 60;
-      updatePomoUI(); savePomoState();
-    });
-  });
   document.querySelectorAll('#customDayChips .day-chip').forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
@@ -1148,14 +596,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     });
   });
 
-  function hideChartReport() {
-    const tooltip = getElement('activityTooltip');
-    if (tooltip && !tooltip.hidden) document.querySelectorAll('#lineChartSvg, #reportChartSvg').forEach(svg=>svg.onpointerleave?.());
-  }
-  document.addEventListener('pointerdown', event => {
-    if (!event.target.closest?.('#lineChartSvg, #reportChartSvg')) hideChartReport();
-  });
-  window.addEventListener('scroll', hideChartReport, { passive: true });
+  function hideChartReport() { window.dispatchEvent(new Event('todoly:hide-chart')); }
 
   window.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -1170,15 +611,6 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
       if (getElement('profileModal').classList.contains('open')) { closeProfileModal(); return; }
       closeSearchModal(); closeSidebar();
     }
-  });
-
-  let resizeTimer;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (getElement('view-dashboard').classList.contains('active')) renderLineChart();
-      if (getElement('view-activity').classList.contains('active')) renderLineChart('activity');
-    }, 120);
   });
 
   // ---------- Settings ----------
@@ -1256,9 +688,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     replaceState(createCleanState());
     if (!persist(true)) { replaceState(previousState); return; }
     localStorage.removeItem(POMO_KEY);
-    pomoTotalSec = 25 * 60; pomoLeftSec = 25 * 60; pomoRunning = false;
-    clearInterval(pomoInterval);
-    savePomoState(); updatePomoUI(); syncSettingsInputs();
+    pomodoro.resetAll(); syncSettingsInputs();
     notesController.reset();
     renderDashboard(); renderAllTaskLists(); renderRoutines(); renderCalendar(); renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
     showToast('همه داده‌ها کاملاً پاک شدند');
@@ -1266,21 +696,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
 
 
   function updateDemoNotice(){ getElement('demoNotice').hidden = !state.demoMode; }
-  // Reports: rolling periods ending today; each reports recorded activity, not inferred history.
-  let reportDays=7;
-  function setReportRange(n) { reportDays=n===30?30:7; renderActivityReport(); }
-  function renderActivityReport() {
-    const metrics=getElement('reportMetrics'); if(!metrics) return;
-    const series=Array.from({length:reportDays},(_,i)=>offsetISO(i-reportDays+1));
-    const counts=series.map(day=>getDayCount(day));
-    const activities=counts.reduce((a,b)=>a+b,0), activeDays=counts.filter(x=>x>0).length;
-    const start=series[0], end=series[series.length-1];
-    const minutes=(state.pomodoroLogs||[]).filter(x=>x.date>=start&&x.date<=end&&Number(x.minutes)>=15).reduce((a,x)=>a+(Number(x.minutes)||0),0);
-    metrics.innerHTML=`<div class="report-metric"><strong>${fa(activities)}</strong><span>فعالیت ثبت‌شده</span></div><div class="report-metric"><strong>${fa(activeDays)}</strong><span>روز فعال</span></div><div class="report-metric"><strong>${fa(minutes)}</strong><span>دقیقه تمرکز</span></div>`;
-    getElement('reportPeriodText').textContent=`${formatPersianFullDate(start)} تا ${formatPersianFullDate(end)}`;
-    if (getElement('view-activity').classList.contains('active')) renderLineChart('activity');
-    document.querySelectorAll('[data-report]').forEach(b=>b.classList.toggle('active',Number(b.dataset.report)===reportDays));
-  }
+  function renderActivityReport() {}
 
   function toggleGoal(id) {
     const goal=(state.goals||[]).find(g=>g.id===id); if(!goal)return;
@@ -1288,24 +704,7 @@ const ICONS = { check: plainCheck, star: icon('star'), edit: icon('edit'), trash
     renderGoals(); showToast(goal.completed?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');
   }
   function deleteGoal(id,force=false) { if(!force){requestConfirmation('این هدف حذف شود؟',()=>deleteGoal(id,true),{kind:'delete'});return;} state.goals=(state.goals||[]).filter(x=>x.id!==id);persist(true);playFeedback('remove');renderGoals(); }
-  function renderGoals() {
-    const box=getElement('goalsList'), dashboard=getElement('dashboardGoals');
-    const goals=state.goals||[];
-    function createRow(g, compact) {
-      const complete=goalIsComplete(g), row=document.createElement('div');
-      row.className=(compact?'dashboard-goal':'goal-item')+(complete?' completed':'');
-      const title=escapeHtml(g.title||'هدف');
-      const label=goalPeriods[g.period]||'هدف';
-      const dates = g.start && g.end ? `${formatPersianDate(g.start)} تا ${formatPersianDate(g.end)}${g.end<todayISO()?' • پایان بازه':''}` : '';
-      row.innerHTML=`<div class="${compact?'goal-row dashboard-goal-inner':'goal-row'}"><input class="goal-check" type="checkbox" ${complete?'checked':''} aria-label="تکمیل ${title}" /><div class="goal-content"><strong class="goal-title">${title}</strong><div class="card-sub">${escapeHtml(label)}${compact?'':dates?' • '+dates:''}</div></div>${compact?'':`<button class="btn btn-ghost goal-delete" aria-label="حذف هدف">${ICONS.trash}</button>`}</div>`;
-      row.querySelector('.goal-check').onchange=()=>toggleGoal(g.id);
-      const del=row.querySelector('.goal-delete');if(del)del.onclick=()=>deleteGoal(g.id);
-      return row;
-    }
-    if(box){box.innerHTML='';if(!goals.length)box.innerHTML='<div class="empty-state"><strong>هنوز هدفی نداری</strong><p>عنوان و بازه اولین هدفت را در فرم بالا وارد کن.</p></div>';else goals.forEach(g=>box.appendChild(createRow(g,false)));}
-    if(dashboard){dashboard.innerHTML='';const preview=[...goals].sort((a,b)=>Number(goalIsComplete(a))-Number(goalIsComplete(b))).slice(0,2);
-      if(!preview.length)dashboard.innerHTML='<div class="card-sub">هدفی نداری؛ از بخش هدف‌ها یکی بساز.</div>';else preview.forEach(g=>dashboard.appendChild(createRow(g,true)));}
-  }
+  function renderGoals() {}
 
   function renderNotes() { notesController.refresh(); }
   function openNote(id, force=false) { notesController.open(id, force); }
@@ -1326,42 +725,6 @@ deleteGoal=function(id,force=false){if(!force){requestConfirmation('هدف به 
 function renderTrash(){trashPage.refresh();}
 
 toggleGoal=function(id){const goal=(state.goals||[]).find(g=>g.id===id);if(!goal)return;const complete=!goalIsComplete(goal);if(!v7commit(()=>goal.completed=complete))return;playFeedback(complete?'check':'undo');renderGoals();showToast(complete?'هدف تکمیل شد':'هدف به حالت انجام‌نشده برگشت');};
-const originalReport=renderActivityReport;
-renderActivityReport=function(){originalReport();const box=getElement('reportCompare');if(!box)return;const days=reportDays;function sum(from,to){const seq=Array.from({length:days},(_,i)=>offsetISO(from+i));const count=seq.map(getDayCount);return {n:count.reduce((a,b)=>a+b,0),active:count.filter(n=>n>0).length,minutes:(state.pomodoroLogs||[]).filter(x=>x.date>=seq[0]&&x.date<=seq[seq.length-1]&&Number(x.minutes)>=15).reduce((a,x)=>a+(Number(x.minutes)||0),0),start:seq[0],end:seq[seq.length-1]};}const a=sum(1-days,0),b=sum(1-2*days,-days);const metric=(label,x,y)=>`<div class="compare-metric"><span>${label}</span><strong>${fa(x)} <small>در برابر</small> ${fa(y)}</strong><small>${x===y?'بدون تغییر':fa(Math.abs(x-y))+(x>y?' بیشتر':' کمتر')}</small></div>`;box.innerHTML=`<div class="compare-head"><strong>مقایسه با ${fa(days)} روز قبل‌تر</strong><span class="card-sub">${formatPersianDate(b.start)} تا ${formatPersianDate(b.end)}</span></div><div class="compare-grid">${metric('فعالیت',a.n,b.n)}${metric('روز فعال',a.active,b.active)}${metric('دقیقه تمرکز',a.minutes,b.minutes)}</div><div class="card-sub">عدد اول مربوط به بازه انتخابی و عدد دوم مربوط به بازه قبل است.</div>`;};
-
-const V8_ICONS={pin:icon('flag'),trash:icon('trash'),close:'<span class="inline-flex rotate-45">'+icon('add')+'</span>'};
-renderGoals=function(){const box=null,dash=getElement('dashboardGoals'), goals=state.goals||[];
-function row(g,compact){const el=document.createElement('div');el.className=(compact?'dashboard-goal':'goal-item')+(goalIsComplete(g)?' completed':'');const main=document.createElement('div');main.className='goal-row'+(compact?' dashboard-goal-inner':'');const check=document.createElement('input');check.type='checkbox';check.className='goal-check';check.checked=goalIsComplete(g);check.setAttribute('aria-label','تکمیل هدف');check.onchange=()=>toggleGoal(g.id);const content=document.createElement('div');content.className='goal-content';const titleLine=document.createElement('div');titleLine.className='goal-title-line';const title=document.createElement('strong');title.className='goal-title';title.textContent=g.title||'هدف';titleLine.append(title);if(g.pinned){const marker=document.createElement('span');marker.className='goal-pin-marker';marker.innerHTML=V8_ICONS.pin;marker.title='هدف سنجاق‌شده';titleLine.append(marker);}const sub=document.createElement('div');sub.className='card-sub';sub.textContent=(goalPeriods[g.period]||'هدف')+(!compact&&g.start&&g.end?' • '+formatPersianDate(g.start)+' تا '+formatPersianDate(g.end):'');content.append(titleLine,sub);main.append(check,content);el.append(main);if(compact)return el;
-const actions=document.createElement('div');actions.className='goal-icon-actions';function button(svg,label,fn,active){const b=document.createElement('button');b.type='button';b.className='goal-icon'+(active?' is-active':'');b.innerHTML=svg;b.title=label;if(label==='حذف هدف')b.classList.add('is-danger');b.setAttribute('aria-label',label);if(typeof active==='boolean')b.setAttribute('aria-pressed',String(active));b.onclick=fn;actions.append(b);}button(V8_ICONS.pin,g.pinned?'برداشتن سنجاق':'سنجاق هدف',()=>{if(!g.pinned&&goals.filter(x=>x.pinned).length>=2){showToast('حداکثر دو هدف را سنجاق کن');return;}if(v7commit(()=>g.pinned=!g.pinned)){playFeedback(g.pinned?'save':'undo');renderGoals();}},!!g.pinned);button(''+icon('add')+'','افزودن قدم',()=>openGoalStepModal(g.id));button(V8_ICONS.trash,'حذف هدف',()=>deleteGoal(g.id));main.append(actions);
-const steps=document.createElement('div');steps.className='goal-steps';(g.steps||[]).forEach(step=>{const line=document.createElement('div');line.className='goal-step sub-row'+(step.done?' done':'');const c=document.createElement('input');c.type='checkbox';c.className='goal-check sub-box';c.checked=!!step.done;c.setAttribute('aria-label','تکمیل قدم');c.onchange=()=>{if(v7commit(()=>step.done=c.checked)){playFeedback(c.checked?'check':'undo');renderGoals();}};const label=document.createElement('span');label.className='step-title';label.textContent=step.title;const del=document.createElement('button');del.type='button';del.className='goal-step-delete';del.innerHTML=V8_ICONS.close;del.setAttribute('aria-label','حذف قدم');del.onclick=()=>{if(v7commit(()=>g.steps=g.steps.filter(s=>s.id!==step.id))){playFeedback('remove');renderGoals();}};line.append(c,label,del);steps.append(line);});if((g.steps||[]).length)el.append(steps);return el;}
-if(box){box.innerHTML='';if(!goals.length)box.innerHTML='<div class="empty-state"><strong>هنوز هدفی نداری</strong><p>عنوان و بازه اولین هدفت را در فرم بالا وارد کن.</p></div>';else [...goals].sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).forEach(g=>box.append(row(g,false)));}if(dash){dash.innerHTML='';const pinned=goals.filter(g=>g.pinned).slice(0,2),others=goals.filter(g=>!g.pinned).sort((a,b)=>Number(goalIsComplete(a))-Number(goalIsComplete(b)));const preview=pinned.concat(others).slice(0,2);if(!preview.length)dash.innerHTML='<div class="card-sub">هدفی برای نمایش نداری.</div>';else preview.forEach(g=>dash.append(row(g,true)));}};
-// Accessible styled task picker; the native select remains the source of truth.
-function syncPomoPicker(){
- const select=getElement('pomoTaskSelect'),label=getElement('pomoSelectedLabel'),list=getElement('pomoPickerList');
- if(!select||!label||!list)return;
- const current=select.value;label.textContent=current||'بدون اتصال به تسک خاص';
- const focusedValue=document.activeElement?.dataset?.pomoValue;
- list.replaceChildren();
- for(const option of select.options){
-  const value=option.value,btn=document.createElement('button');btn.type='button';btn.className='pomo-option';btn.setAttribute('role','option');btn.setAttribute('aria-selected',String(value===current));btn.dataset.pomoValue=value;
-  const text=document.createElement('span');text.textContent=value||'بدون اتصال به تسک خاص';btn.append(text);
-  if(value===current){const check=document.createElement('span');check.className='pomo-option-check';check.setAttribute('aria-hidden','true');check.textContent='✓';btn.append(check);}
-  btn.onclick=()=>{select.value=value;renderFocusQueue();closePomoPicker();getElement('pomoPickerButton').focus();};
-  btn.onkeydown=e=>{let all=[...list.querySelectorAll('[role=option]')],index=all.indexOf(btn);if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){e.preventDefault();let next=e.key==='Home'?0:e.key==='End'?all.length-1:(index+(e.key==='ArrowDown'?1:-1)+all.length)%all.length;all[next].focus();}else if(e.key==='Escape'){e.preventDefault();closePomoPicker();getElement('pomoPickerButton').focus();}};
-  list.append(btn);
- }
- if(focusedValue!==undefined){const el=[...list.querySelectorAll('[role=option]')].find(x=>x.dataset.pomoValue===focusedValue);if(el)el.focus();}
-}
-function closePomoPicker(){getElement('pomoPickerList').hidden=true;getElement('pomoPickerButton').setAttribute('aria-expanded','false');}
-function openPomoPicker(focusOption=false){syncPomoPicker();const list=getElement('pomoPickerList');list.hidden=false;getElement('pomoPickerButton').setAttribute('aria-expanded','true');if(focusOption)(list.querySelector('[aria-selected=true]')||list.querySelector('[role=option]'))?.focus();}
-function togglePomoPicker(){const list=getElement('pomoPickerList');if(list.hidden)openPomoPicker();else closePomoPicker();}
-const v9RenderPomoSelect=renderPomodoroTaskSelect;
-renderPomodoroTaskSelect=function(){v9RenderPomoSelect();syncPomoPicker();};
-const v9RenderFocusQueue=renderFocusQueue;
-renderFocusQueue=function(){v9RenderFocusQueue();syncPomoPicker();};
-document.addEventListener('click',e=>{if(!e.target.closest?.('#pomoPicker'))closePomoPicker();});
-document.addEventListener('keydown',e=>{if(e.target?.id==='pomoPickerButton'&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();openPomoPicker(true);}else if(e.key==='Escape'&&!getElement('pomoPickerList').hidden){closePomoPicker();getElement('pomoPickerButton').focus();}});
-
 // All enhanced selects preserve the native control as the source of truth.
 const tdSelects=new Map();let tdOpen=null;
 const tdList=document.createElement('div');tdList.className='pomo-picker-list td-select-list';tdList.id='tdSelectList';tdList.setAttribute('role','listbox');tdList.hidden=true;document.body.append(tdList);
@@ -1452,11 +815,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     openTaskModal,
     pickRandomTheme,
     postponeTask,
-    renderFocusQueue,
     renderNotes,
     resetAdvFilters,
     resetAll,
-    resetPomodoro,
     resetThemeToOrange,
     saveGoalStep,
     saveProfileModal,
@@ -1464,12 +825,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
     saveTask,
     setAppearance,
     setDueFromPicker,
-    setReportRange,
     setSoundEnabled,
     switchView,
     toggleComplete,
-    togglePomoPicker,
-    togglePomodoro,
     toggleSidebarCollapse,
     toggleStar,
     toggleStreakPause,
@@ -1485,14 +843,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&getElement('goalSte
   archiveOldCompleted();
   ensureRecurringTasksActive();
   syncSettingsInputs();
-  loadPomoState();
   initSidebarCollapse();
-  initYearSelects();
   initAdvSearchListeners();
   renderDashboard();
   renderAllTaskLists();
   renderRoutines();
-  updatePomoUI();
   renderGoals(); renderNotes(); renderActivityReport(); renderTrash(); updateDemoNotice();
   tdInitSelects();
   if(appStore.goalMigrationStorageFailed) showToast('حذف توضیحات قدیمی ذخیره نشد؛ فضای مرورگر را بررسی کن');
