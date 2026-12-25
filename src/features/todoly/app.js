@@ -88,7 +88,12 @@ export function initializeTodoly({ pages, shell }) {
   function closeSidebar() { shell.update({ sidebarOpen:false }); }
   function initSidebarCollapse() {}
   function toggleSidebarCollapse() { shell.toggleCollapse(); }
-  shell.setActions({switchView:(...args)=>switchView(...args),openProfile:()=>openProfileModal(),openSearch:()=>openSearchModal(),openTask:()=>openTaskModal()});
+  shell.setActions({switchView:(...args)=>switchView(...args),openProfile:()=>openProfileModal(),openSearch:()=>openSearchModal(),openTask:()=>openTaskModal(),quickAdd:kind=>{
+    if(kind==='task') { openTaskModal(); return; }
+    if(kind==='note') { switchView('notes',false,()=>notesController.newNote()); return; }
+    const targets={goal:['goals','goalTitle'],routine:['routines','routineName']};
+    const target=targets[kind]; if(target) switchView(target[0],false,()=>setTimeout(()=>getElement(target[1])?.focus(),0));
+  }});
   function syncShell() { const data=appStore.getSnapshot(); shell.update({userName:data.settings.userName||'کاربر',userHandle:data.settings.userHandle||'@user',activeCount:data.tasks.filter(t=>!t.completed).length,demo:!!data.demoMode}); }
   appStore.subscribe(syncShell); syncShell();
 

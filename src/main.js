@@ -5,6 +5,7 @@ import './styles/components/dashboard-and-tasks.css';
 import './styles/components/overlays.css';
 import './styles/layout/responsive-and-theme.css';
 import './styles/legacy/refinements.css';
+import './styles/components/quick-add.css';
 import {createShellController, mountShell} from './features/shell/shell.jsx';
 import { mountToast } from './features/notifications/toast.jsx';
 import { initializeTodoly } from './features/todoly/app.js';
