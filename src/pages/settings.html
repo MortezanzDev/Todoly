@@ -22,7 +22,7 @@
               <label>هدف تسک‌های روزانه</label>
               <input type="number" class="input" id="setGoal" min="1" max="50" />
             </div>
-            <button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
+            <div class="field"><label for="toastDuration">مدت نمایش پیام‌ها</label><select class="select" id="toastDuration"><option value="2300">کوتاه</option><option value="4000">متوسط</option><option value="6000">طولانی</option></select></div><div class="field"><label for="backupFrequency">یادآوری پشتیبان‌گیری</label><select class="select" id="backupFrequency"><option value="off">خاموش</option><option value="daily">روزانه</option><option value="weekly">هفتگی</option><option value="monthly">ماهانه</option></select><p class="card-sub">یادآوری فقط هنگام باز بودن برنامه نمایش داده می‌شود.</p></div><button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
           </div>
           <div class="card flex min-w-0 flex-col rounded-[var(--radius)] border border-solid border-ui-border bg-ui-card p-[18px]">
             <div class="card-head mb-[14px] flex flex-wrap items-center justify-between gap-[8px]">
@@ -48,7 +48,7 @@
           <div class="appearance-compact">
             <div class="appearance-controls">
               <button class="btn btn-primary" onclick="pickRandomTheme()">رنگ تصادفی</button>
-              <button class="btn btn-ghost" onclick="resetThemeToOrange()">رنگ پیش‌فرض</button>
+              <button class="btn btn-ghost" onclick="resetThemeToOrange()">رنگ پیش‌فرض</button><label class="color-choice">رنگ دلخواه <input class="color-picker" type="color" id="manualColor" aria-label="انتخاب رنگ دلخواه" onchange="setManualColor(this.value)"></label>
             </div>
             <div class="appearance-modes" role="group" aria-label="حالت نمایش">
               <button type="button" data-appearance-mode="light" onclick="setAppearance('light')" title="روشن" aria-label="روشن" aria-pressed="false">{{icon:sun}}</button>

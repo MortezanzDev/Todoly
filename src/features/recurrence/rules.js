@@ -61,3 +61,11 @@ import { fa, todayISO } from '../../shared/date/jalali.js';
 
 
 export { idxToJsDay, firstScheduledDate, getNextDateAfterTask, getRecurrenceLabel };
+
+export function captureSeriesTemplate(task) {
+  if (!task || !task.recurrence || task.recurrence === 'none' || task.seriesTemplate) return;
+  const fields=['title','desc','category','priority','recurrence','recurrenceDays','recurrenceInterval','recurrenceEnd','starred','subtasks'];
+  task.seriesTemplate={scheduledDate:task.dueDate || todayISO()};
+  for(const field of fields) task.seriesTemplate[field]=structuredClone(task[field] ?? null);
+  task.seriesId ||= 'ser_'+Date.now()+Math.random().toString(36).slice(2,7);
+}

@@ -134,7 +134,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     await page.waitForTimeout(200);
     assert.equal(await page.locator('.view.active').getAttribute('id'), 'view-notes');
     assert.equal(new URL(page.url()).hash, '#/notes');
-    await page.locator('#noteEditor').fill('Note content');
+    await page.locator('#noteEditor .tiptap').fill('Note content');
     await page.locator('button[onclick="openFolderForm()"]').click();
     assert.equal(await page.locator('#folderModal').isVisible(), true);
     await page.locator('#newFolderName').fill('Projects');
@@ -142,9 +142,8 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await page.locator('#folderModal').evaluate(el => el.classList.contains('open')), false);
     assert.equal(await page.locator('#noteFolder').inputValue(), 'Projects');
     await page.locator('button[onclick="saveNote()"]').click();
-    const folderChip = page.locator('#folderSummary .folder-chip').filter({ hasText: 'Projects' });
-    assert.match(await folderChip.innerText(), /۱/);
-    await folderChip.click();
+    assert.match(await page.locator('#noteFolderFilter').innerText(), /Projects.*۱/);
+    await page.locator('#noteFolderFilter').evaluate(el=>{el.value='Projects';el.dispatchEvent(new Event('change'));});
     assert.match(await page.locator('#notesList').innerText(), /Unsaved note/);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#view-notes.active');
@@ -289,6 +288,7 @@ test('production build: routes, data, icons, search, mobile navigation and unsav
     assert.equal(await recPage.locator('#alignRecurrenceDate').isVisible(), true);
     await recPage.locator('#alignRecurrenceDate').click();
     assert.equal(await recPage.locator('#taskDue').inputValue(), '2026-12-27');
+    await recPage.locator('#taskEditScope').evaluate(el => { el.value = 'series'; });
     await recPage.locator('#taskModal form').evaluate(form => form.requestSubmit());
     assert.equal(await recPage.evaluate(() => JSON.parse(localStorage.getItem('taskbit_v3_clean')).tasks[0].dueDate), '2026-12-27');
     await recPage.evaluate(() => { const s = JSON.parse(localStorage.getItem('taskbit_v3_clean')); s.tasks[0].completed = true; s.tasks[0].completedDate = '2026-12-20'; s.tasks[0].completedAt = Date.parse('2026-12-20T12:00:00Z'); localStorage.setItem('taskbit_v3_clean', JSON.stringify(s)); });
