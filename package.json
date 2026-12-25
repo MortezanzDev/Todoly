@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "npm run build && node --test tests/*.test.js",
-    "test:unit": "node --test tests/date.test.js"
+    "test:unit": "node --test tests/date.test.js tests/storage.test.js"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.20",
@@ -22,6 +22,8 @@
     "@tiptap/extension-task-item": "^3.35.3",
     "@tiptap/extension-task-list": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
-    "iconsax": "^0.1.1"
+    "iconsax": "^0.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
