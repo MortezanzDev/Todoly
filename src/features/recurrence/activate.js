@@ -1,12 +1,13 @@
-import { getNextDateAfterTask } from './rules.js';
+import { getNextScheduledDate, recurrenceFor, recurrenceSeriesKey } from './rules.js';
+import { isoToJalali } from '../../shared/date/jalali.js';
 
 // Mutates the existing state in place so existing storage and references remain compatible.
 export function activateRecurringTasks(state, today) {
     let changed = false;
     const seriesMap = new Map();
     state.tasks.forEach(t => {
-      if (t.recurrence && t.recurrence !== 'none') {
-        const key = t.seriesId || (t.title + '|' + t.recurrence);
+      if (recurrenceFor(t) && recurrenceFor(t) !== 'none') {
+        const key = recurrenceSeriesKey(t);
         if (!seriesMap.has(key)) seriesMap.set(key, []);
         seriesMap.get(key).push(t);
       }
@@ -22,7 +23,7 @@ export function activateRecurringTasks(state, today) {
       if (compDate >= today) return;
 
       const schedule = latestCompleted.seriesTemplate || latestCompleted;
-      const nextScheduled = getNextDateAfterTask(latestCompleted.seriesTemplate?.scheduledDate || compDate, schedule);
+      const nextScheduled = getNextScheduledDate(latestCompleted, compDate);
       if (schedule.recurrenceEnd && nextScheduled > schedule.recurrenceEnd) return;
       if (schedule.recurrenceEnd && today > schedule.recurrenceEnd) return;
       if (today < nextScheduled) return;
@@ -39,6 +40,7 @@ export function activateRecurringTasks(state, today) {
         recurrenceDays: schedule.recurrenceDays || null,
         recurrenceInterval: schedule.recurrenceInterval || null,
         recurrenceEnd: schedule.recurrenceEnd || null,
+        recurrenceDay: schedule.recurrence === 'monthly' ? (schedule.recurrenceDay || isoToJalali(latestCompleted.seriesTemplate?.scheduledDate || latestCompleted.dueDate || compDate)[2]) : null,
         completed: false, completedAt: null, completedDate: null,
         starred: schedule.starred || false,
         createdAt: Date.now(),
