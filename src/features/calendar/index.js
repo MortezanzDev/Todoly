@@ -1,11 +1,12 @@
 import { fa, todayISO, isoToJalali, jalaliToISO, J_MONTHS, jalaliMonthLength, formatPersianDate } from '../../shared/date/jalali.js';
 
-export function createCalendar({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal }) {
+export function createCalendar({ getElement, getState, persist, renderDashboard, renderAllTaskLists, showToast, openTaskModal, playFeedback }) {
   // ---------- Calendar View ----------
-  let calYear = null, calMonth = null;
+  let calYear = null, calMonth = null, selectedDate = null;
 
   function calNavMonth(dir) {
     if (!calYear) { const [jy, jm] = isoToJalali(todayISO()); calYear = jy; calMonth = jm; }
+    selectedDate = null;
     calMonth += dir;
     if (calMonth > 12) { calMonth = 1; calYear++; }
     else if (calMonth < 1) { calMonth = 12; calYear--; }
@@ -13,7 +14,7 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
   }
   function calGoToday() {
     const [jy, jm] = isoToJalali(todayISO());
-    calYear = jy; calMonth = jm;
+    calYear = jy; calMonth = jm; selectedDate = null;
     renderCalendar();
   }
   function dropTaskOnDate(id, iso) {
@@ -25,7 +26,7 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
     renderDashboard();
     renderAllTaskLists();
     renderCalendar();
-    showToast(`تاریخ «${t.title}» به ${formatPersianDate(iso)} تغییر کرد`);
+    playFeedback('save'); showToast(`تاریخ «${t.title}» به ${formatPersianDate(iso)} تغییر کرد`);
   }
   function makeTaskPill(task, text = task.title) {
     const handle = document.createElement('button');
@@ -73,6 +74,24 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
     handle.addEventListener('click', e => { e.stopPropagation(); if (suppressClick) { e.preventDefault(); return; } openTaskModal(task.id); });
     return handle;
   }
+  function renderSelectedDay() {
+    const panel = getElement('calendarDayDetail'), list = getElement('calendarDayList');
+    if (!panel || !list) return;
+    panel.hidden = !selectedDate;
+    if (!selectedDate) return;
+    getElement('calendarDayTitle').textContent = `تسک‌های ${formatPersianDate(selectedDate)}`;
+    list.replaceChildren();
+    const tasks = getState().tasks.filter(t => (t.dueDate || todayISO()) === selectedDate)
+      .slice().sort((a,b) => Number(a.completed) - Number(b.completed));
+    if (!tasks.length) { const empty=document.createElement('p'); empty.className='calendar-day-empty'; empty.textContent='برای این روز تسکی ثبت نشده است.'; list.append(empty); }
+    for (const task of tasks) {
+      const button=document.createElement('button'); button.type='button'; button.className='calendar-day-task';
+      const title=document.createElement('span'); title.textContent=task.title;
+      const status=document.createElement('small'); status.textContent=task.completed?'انجام‌شده':'ویرایش';
+      button.append(title,status); button.addEventListener('click',()=>openTaskModal(task.id)); list.append(button);
+    }
+    getElement('calGrid').querySelectorAll('.cal-cell[data-iso]').forEach(cell => cell.classList.toggle('selected',cell.dataset.iso===selectedDate));
+  }
   function renderCalendar() {
     const title = getElement('calTitle');
     const grid = getElement('calGrid');
@@ -101,7 +120,8 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
       cell.ondragover = e => { e.preventDefault(); cell.classList.add('drag-over'); };
       cell.ondragleave = () => cell.classList.remove('drag-over');
       cell.ondrop = e => { e.preventDefault(); cell.classList.remove('drag-over'); const id = e.dataTransfer.getData('text/plain'); if (id) dropTaskOnDate(id, iso); };
-      const num = document.createElement('div'); num.className = 'cal-day-num'; num.textContent = fa(d); cell.appendChild(num);
+      const num = document.createElement('button'); num.type='button'; num.className = 'cal-day-num'; num.textContent = fa(d); num.setAttribute('aria-label', `نمایش تسک‌های ${formatPersianDate(iso)}`); cell.appendChild(num);
+      cell.addEventListener('click', e => { if (e.target.closest('.cal-task-pill, .cal-more')) return; selectedDate=iso; renderSelectedDay(); if (matchMedia('(max-width: 640px)').matches) getElement('calendarDayDetail').scrollIntoView({ block: 'nearest', behavior: 'instant' }); });
       const list = (tasksByDate[iso] || []).slice().sort((a,b) => Number(a.completed) - Number(b.completed) || Number(!!b.starred)-Number(!!a.starred));
       list.slice(0, 3).forEach(task => cell.appendChild(makeTaskPill(task)));
       if (list.length > 3) {
@@ -113,6 +133,7 @@ export function createCalendar({ getElement, getState, persist, renderDashboard,
       }
       grid.appendChild(cell);
     }
+    renderSelectedDay();
     const box = getElement('calUnscheduled');
     box.innerHTML = '';
     const firstMonthISO = jalaliToISO(calYear, calMonth, 1);
